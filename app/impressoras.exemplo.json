@@ -1,0 +1,56 @@
+[
+  {
+    "id": "imp-01",
+    "nome": "Impressora 01",
+    "local": "Térreo",
+    "ip": "10.0.0.10",
+    "tipo": "snmp",
+    "tipo_impressao": "cor",
+    "tags": ["recepcao"]
+  },
+  {
+    "id": "imp-02",
+    "nome": "Impressora 02",
+    "local": "1º andar",
+    "ip": "10.0.0.11",
+    "tipo": "snmp",
+    "tipo_impressao": "pb",
+    "tags": ["ala-a"]
+  },
+  {
+    "id": "imp-03",
+    "nome": "Impressora 03",
+    "local": "1º andar",
+    "ip": "10.0.0.12",
+    "tipo": "snmp",
+    "tipo_impressao": "cor",
+    "tags": ["ala-b"]
+  },
+  {
+    "id": "imp-04",
+    "nome": "Impressora 04",
+    "local": "Sala 1",
+    "ip": "10.0.0.13",
+    "tipo": "snmp",
+    "tipo_impressao": "pb",
+    "tags": ["sala-1"]
+  },
+  {
+    "id": "imp-05",
+    "nome": "Impressora 05",
+    "local": "Sala 2",
+    "ip": "10.0.0.14",
+    "tipo": "snmp",
+    "tipo_impressao": "cor",
+    "tags": ["sala-2"]
+  },
+  {
+    "id": "imp-06",
+    "nome": "Impressora 06",
+    "local": "Depósito",
+    "ip": "10.0.0.15",
+    "tipo": "snmp",
+    "tipo_impressao": "pb",
+    "tags": ["deposito"]
+  }
+]

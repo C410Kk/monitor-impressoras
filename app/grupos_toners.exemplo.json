@@ -1,0 +1,18 @@
+{
+  "grupos": [
+    {
+      "id": "colorido-a",
+      "titulo": "Modelo Colorido A",
+      "modelos": ["Modelo Colorido A"],
+      "codigos": ["COLOR-001", "COLOR-002", "COLOR-003", "COLOR-004"],
+      "series": ["Colorido A"]
+    },
+    {
+      "id": "mono-b",
+      "titulo": "Modelo Mono B",
+      "modelos": ["Modelo Mono B"],
+      "codigos": ["MONO-001"],
+      "series": ["Mono B"]
+    }
+  ]
+}

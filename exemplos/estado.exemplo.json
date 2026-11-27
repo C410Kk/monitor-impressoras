@@ -1,0 +1,234 @@
+{
+  "atualizado_em": "2026-11-26T09:30:00",
+  "impressoras": [
+    {
+      "id": "imp-01",
+      "nome": "Impressora 01",
+      "local": "Térreo",
+      "ip": "10.0.0.10",
+      "tipo_impressao": "cor",
+      "tags": ["recepcao"],
+      "modelo": "Modelo Colorido A",
+      "status": "Pronta",
+      "mensagens": ["Pronta"],
+      "alertas": ["tonerLow"],
+      "suprimentos": [
+        {"cor": "K", "nome": "Toner preto", "nivel_pct": 72},
+        {"cor": "C", "nome": "Toner ciano", "nivel_pct": 45},
+        {
+          "cor": "M",
+          "nome": "Toner magenta",
+          "nivel_pct": 8,
+          "previsao": {
+            "paginas_estimadas": 320,
+            "dias_estimados": 12,
+            "fonte": "media_modelo",
+            "confianca": "media",
+            "paginas_por_pct": 40,
+            "paginas_por_dia": 26,
+            "ciclos_base": 2,
+            "inicio_nivel": 10,
+            "observacao": "Estimativa fictícia para demonstração."
+          }
+        },
+        {"cor": "Y", "nome": "Toner amarelo", "nivel_pct": 60},
+        {"cor": "", "nome": "Tambor", "nivel_pct": 78, "restante": 15600, "capacidade": 20000}
+      ],
+      "bandejas": [
+        {"nome": "Bandeja 1", "nivel": 80, "capacidade": 250, "papel": {"formato": "A4"}, "tipo_papel": "Comum"}
+      ],
+      "sistema": {
+        "ligada_ha_s": 259200,
+        "nome_rede": "IMPRESSORA-01",
+        "local_snmp": "Térreo",
+        "ram_mb": 512,
+        "erros_acumulados": 0,
+        "alertas_criticos_total": 0,
+        "alertas_total": 1,
+        "paginas_desde_ligar": 1200,
+        "resolucao_dpi": "600x600",
+        "linguagens": ["PCL"]
+      },
+      "rede": {"mbps": 1000, "erros": 0},
+      "contadores": {"paginas": 125430, "pb": 80000, "colorido": 45430},
+      "online": true,
+      "coletado_em": "2026-11-26T09:29:58",
+      "situacao": {"atolamento": 0, "tampa": 0, "toner": 2, "pecas": 0},
+      "avisos": [{"nivel": 2, "texto": "Impressora 01: toner magenta no fim"}]
+    },
+    {
+      "id": "imp-02",
+      "nome": "Impressora 02",
+      "local": "1º andar",
+      "ip": "10.0.0.11",
+      "tipo_impressao": "pb",
+      "tags": ["ala-a"],
+      "modelo": "Modelo Mono B",
+      "status": "Pronta",
+      "mensagens": ["Pronta"],
+      "alertas": [],
+      "suprimentos": [
+        {"cor": "K", "nome": "Toner preto", "nivel_pct": 64},
+        {"cor": "", "nome": "Tambor", "nivel_pct": 55, "restante": 11000, "capacidade": 20000}
+      ],
+      "bandejas": [
+        {"nome": "Bandeja 1", "nivel": 65, "capacidade": 250, "papel": {"formato": "A4"}, "tipo_papel": "Comum"}
+      ],
+      "sistema": {
+        "ligada_ha_s": 172800,
+        "nome_rede": "IMPRESSORA-02",
+        "local_snmp": "1º andar",
+        "ram_mb": 256,
+        "erros_acumulados": 1,
+        "alertas_criticos_total": 0,
+        "alertas_total": 0,
+        "paginas_desde_ligar": 820,
+        "resolucao_dpi": "600x600",
+        "linguagens": ["PCL"]
+      },
+      "rede": {"mbps": 100, "erros": 0},
+      "contadores": {"paginas": 84210},
+      "online": true,
+      "coletado_em": "2026-11-26T09:29:58",
+      "situacao": {"atolamento": 0, "tampa": 0, "toner": 0, "pecas": 0},
+      "avisos": []
+    },
+    {
+      "id": "imp-03",
+      "nome": "Impressora 03",
+      "local": "1º andar",
+      "ip": "10.0.0.12",
+      "tipo_impressao": "cor",
+      "tags": ["ala-b"],
+      "modelo": "Modelo Colorido A",
+      "status": "Pronta",
+      "mensagens": ["Pronta"],
+      "alertas": [],
+      "suprimentos": [
+        {"cor": "K", "nome": "Toner preto", "nivel_pct": 91},
+        {"cor": "C", "nome": "Toner ciano", "nivel_pct": 88},
+        {"cor": "M", "nome": "Toner magenta", "nivel_pct": 90},
+        {"cor": "Y", "nome": "Toner amarelo", "nivel_pct": 87},
+        {"cor": "", "nome": "Tambor", "nivel_pct": 92, "restante": 18400, "capacidade": 20000}
+      ],
+      "bandejas": [
+        {"nome": "Bandeja 1", "nivel": 100, "capacidade": 250, "papel": {"formato": "A4"}, "tipo_papel": "Comum"}
+      ],
+      "sistema": {
+        "ligada_ha_s": 86400,
+        "nome_rede": "IMPRESSORA-03",
+        "local_snmp": "1º andar",
+        "ram_mb": 512,
+        "erros_acumulados": 0,
+        "alertas_criticos_total": 0,
+        "alertas_total": 0,
+        "paginas_desde_ligar": 430,
+        "resolucao_dpi": "600x600",
+        "linguagens": ["PCL"]
+      },
+      "rede": {"mbps": 1000, "erros": 0},
+      "contadores": {"paginas": 45210, "pb": 30100, "colorido": 15110},
+      "online": true,
+      "coletado_em": "2026-11-26T09:29:58",
+      "situacao": {"atolamento": 0, "tampa": 0, "toner": 0, "pecas": 0},
+      "avisos": []
+    },
+    {
+      "id": "imp-04",
+      "nome": "Impressora 04",
+      "local": "Sala 1",
+      "ip": "10.0.0.13",
+      "tipo_impressao": "pb",
+      "tags": ["sala-1"],
+      "modelo": "Modelo Mono B",
+      "status": "Pronta",
+      "mensagens": ["Pronta"],
+      "alertas": ["tonerLow"],
+      "suprimentos": [
+        {"cor": "K", "nome": "Toner preto", "nivel_pct": 14},
+        {"cor": "", "nome": "Tambor", "nivel_pct": 34, "restante": 6800, "capacidade": 20000}
+      ],
+      "bandejas": [
+        {"nome": "Bandeja 1", "nivel": 40, "capacidade": 250, "papel": {"formato": "A4"}, "tipo_papel": "Comum"}
+      ],
+      "sistema": {
+        "ligada_ha_s": 518400,
+        "nome_rede": "IMPRESSORA-04",
+        "local_snmp": "Sala 1",
+        "ram_mb": 256,
+        "erros_acumulados": 2,
+        "alertas_criticos_total": 0,
+        "alertas_total": 1,
+        "paginas_desde_ligar": 2100,
+        "resolucao_dpi": "600x600",
+        "linguagens": ["PCL"]
+      },
+      "rede": {"mbps": 100, "erros": 0},
+      "contadores": {"paginas": 152300},
+      "online": true,
+      "coletado_em": "2026-11-26T09:29:58",
+      "situacao": {"atolamento": 0, "tampa": 0, "toner": 1, "pecas": 0},
+      "avisos": [{"nivel": 1, "texto": "Impressora 04: toner preto baixo"}]
+    },
+    {
+      "id": "imp-05",
+      "nome": "Impressora 05",
+      "local": "Sala 2",
+      "ip": "10.0.0.14",
+      "tipo_impressao": "cor",
+      "tags": ["sala-2"],
+      "modelo": "",
+      "status": "",
+      "mensagens": [],
+      "alertas": [],
+      "suprimentos": [],
+      "bandejas": [],
+      "sistema": {},
+      "rede": null,
+      "contadores": {},
+      "online": false,
+      "erro": "timeout",
+      "coletado_em": "2026-11-26T09:29:58",
+      "situacao": {},
+      "avisos": []
+    },
+    {
+      "id": "imp-06",
+      "nome": "Impressora 06",
+      "local": "Depósito",
+      "ip": "10.0.0.15",
+      "tipo_impressao": "pb",
+      "tags": ["deposito"],
+      "modelo": "Modelo Mono B",
+      "status": "Pronta",
+      "mensagens": ["Pronta"],
+      "alertas": [],
+      "suprimentos": [
+        {"cor": "K", "nome": "Toner preto", "nivel_pct": 48},
+        {"cor": "", "nome": "Tambor", "nivel_pct": 61, "restante": 12200, "capacidade": 20000}
+      ],
+      "bandejas": [
+        {"nome": "Bandeja 1", "nivel": 0, "capacidade": 250, "papel": {"formato": "A4"}, "tipo_papel": "Comum"},
+        {"nome": "Bandeja 2", "nivel": 100, "capacidade": 500, "papel": {"formato": "A4"}, "tipo_papel": "Comum"}
+      ],
+      "sistema": {
+        "ligada_ha_s": 345600,
+        "nome_rede": "IMPRESSORA-06",
+        "local_snmp": "Depósito",
+        "ram_mb": 256,
+        "erros_acumulados": 0,
+        "alertas_criticos_total": 0,
+        "alertas_total": 0,
+        "paginas_desde_ligar": 510,
+        "resolucao_dpi": "600x600",
+        "linguagens": ["PCL"]
+      },
+      "rede": {"mbps": 100, "erros": 0},
+      "contadores": {"paginas": 32100},
+      "online": true,
+      "coletado_em": "2026-11-26T09:29:58",
+      "situacao": {"atolamento": 0, "tampa": 0, "toner": 0, "pecas": 0},
+      "avisos": []
+    }
+  ]
+}

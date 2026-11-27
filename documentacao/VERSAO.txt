@@ -1,0 +1,16 @@
+Monitor de Impressoras — v1.0.0 (2026-11-27)
+
+Primeira versão pública.
+
+- Coleta SNMP v2c somente leitura, com suporte à Printer-MIB e à MIB privada
+  de impressoras Brother compatíveis.
+- Painel local com cards, filtros, busca, detalhes, modo quiosque e exportação
+  CSV.
+- Aba "Impressoras" com lista somente leitura, ordenação, filtros e visão por
+  modelo.
+- Aba "Estoque de toners" com entradas, saídas, inventário, histórico e
+  detecção de troca pelo nível SNMP.
+- Grupos de toner compartilhados configuráveis em `grupos_toners.json`.
+- Previsão de vida útil do toner a partir de 10%, em páginas e dias.
+- Dados de exemplo fictícios em `exemplos/` e em `app/*.exemplo.json`.
+- Documentação de operação, instalação e segurança.

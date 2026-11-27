@@ -1,0 +1,1670 @@
+﻿<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Monitor de Impressoras</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1c2430;--mut:#5f6b7a;--bd:#d9dee5;--trilho:#e6e9ee;--ok:#1f7a3a;--warn:#a86a00;--bad:#c62828;--k:#555;--c:#0891b8;--m:#c2185b;--y:#b58900;--az:#1f6fb3;--pri:#1f6fb3;--prit:#fff;--sel:#e8f1fa;--ok-bg:#e4f3e9;--warn-bg:#fbf1de;--bad-bg:#fbe7e5;--off-bg:#eceff3}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--tx:#e8ecf1;--mut:#97a1af;--bd:#2c3440;--trilho:#26303b;--ok:#3ecf6e;--warn:#e6b84a;--bad:#ef6a5a;--k:#9aa0a6;--c:#35b8e0;--m:#e85aa8;--y:#e0b400;--az:#6db3f2;--pri:#6db3f2;--prit:#10202e;--sel:#1f2b38;--ok-bg:#17301f;--warn-bg:#342b15;--bad-bg:#391d1a;--off-bg:#252d37}}
+:root[data-tema=claro]{--bg:#f4f5f7;--card:#fff;--tx:#1c2430;--mut:#5f6b7a;--bd:#d9dee5;--trilho:#e6e9ee;--ok:#1f7a3a;--warn:#a86a00;--bad:#c62828;--k:#555;--c:#0891b8;--m:#c2185b;--y:#b58900;--az:#1f6fb3;--pri:#1f6fb3;--prit:#fff;--sel:#e8f1fa;--ok-bg:#e4f3e9;--warn-bg:#fbf1de;--bad-bg:#fbe7e5;--off-bg:#eceff3}
+:root[data-tema=escuro]{--bg:#12161c;--card:#1b212a;--tx:#e8ecf1;--mut:#97a1af;--bd:#2c3440;--trilho:#26303b;--ok:#3ecf6e;--warn:#e6b84a;--bad:#ef6a5a;--k:#9aa0a6;--c:#35b8e0;--m:#e85aa8;--y:#e0b400;--az:#6db3f2;--pri:#6db3f2;--prit:#10202e;--sel:#1f2b38;--ok-bg:#17301f;--warn-bg:#342b15;--bad-bg:#391d1a;--off-bg:#252d37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 24px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:21px;margin:0 0 2px}.sub{color:var(--mut);font-size:13px}
+button,select,input{font:inherit;font-size:14px;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--pri)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--pri);color:var(--prit);border-color:var(--pri);font-weight:600}
+input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--bd);margin-bottom:18px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 18px;color:var(--mut);font-weight:600;white-space:nowrap}
+.tab.on{color:var(--pri);border-bottom-color:var(--pri)}
+.painel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.barra{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.barra .grow{flex:1;min-width:200px}
+.lbl2{font-size:12px;color:var(--mut);display:block;margin-bottom:3px}
+.campo{display:flex;flex-direction:column;flex:1;min-width:180px}
+.resumo{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cont{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 16px;min-width:116px;cursor:pointer;text-align:left}
+.cont.on{border-color:var(--pri);background:var(--sel)}.cont b{font-size:22px;display:block}.cont span{color:var(--mut);font-size:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:6px 12px;font-size:13px;color:var(--mut);border-radius:8px;background:var(--card)}
+.seg button b{font-variant-numeric:tabular-nums;font-weight:700}
+.seg button.on{background:var(--sel);border-color:var(--pri);color:var(--pri);font-weight:600}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:stretch}
+.grid.tem-aberto,.grid:has(details.det[open]){align-items:start}
+.card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:14px;padding:16px 16px 12px;display:flex;flex-direction:column}
+.card.s0{border-left-color:var(--ok)}.card.s1{border-left-color:var(--warn)}.card.s2{border-left-color:var(--bad)}.card.so{border-left-color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.nome{font-weight:600;font-size:16px;line-height:1.3}.mod{color:var(--mut);font-size:12px;word-break:break-word;margin-top:2px}
+.badge{padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.badge.b0{background:var(--ok-bg);color:var(--ok)}.badge.b1{background:var(--warn-bg);color:var(--warn)}.badge.b2{background:var(--bad-bg);color:var(--bad)}.badge.bo{background:var(--off-bg);color:var(--mut)}
+.acoes{display:flex;gap:2px;margin-top:0;padding-top:10px;justify-content:flex-end}.acoes button{border:0;background:none;color:var(--mut);padding:2px 8px;font-size:12px}.acoes button:hover{color:var(--pri)}
+.toner-bloco{background:var(--bg);border-radius:10px;padding:10px 12px 8px;margin-top:12px}
+.sup-tit{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0}
+.toners{display:flex;gap:10px;align-items:flex-end;margin-top:8px}
+.toner{display:flex;flex-direction:column;align-items:center;gap:5px;width:54px}
+.toner .val{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.toner .col{width:100%;height:76px;background:var(--trilho);border:1px solid var(--bd);border-radius:6px;position:relative;overflow:hidden}
+.toner .col i{position:absolute;left:0;right:0;bottom:0;display:block}
+.toner .rot{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.toner.sem .col{border-style:dashed;background:transparent}
+.toner.sem .val{color:var(--mut)}
+.minis{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.mini{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border:1px solid var(--bd);border-radius:99px;font-size:11.5px;line-height:1.6;color:var(--mut);background:var(--bg);cursor:default}
+.mini b{color:var(--tx);font-weight:700;font-variant-numeric:tabular-nums}
+.mini.low{color:var(--bad);border-color:var(--bad)}.mini.low b{color:var(--bad)}
+.mini.warn{color:var(--warn);border-color:var(--warn)}.mini.warn b{color:var(--warn)}
+.previsao-card{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;margin:8px 0 0;padding:6px 10px;border:1px dashed var(--bd);border-radius:8px;background:var(--bg);font-size:12px}
+.previsao-card .rot{color:var(--mut);font-weight:700;text-transform:uppercase;font-size:10.5px;letter-spacing:.04em}
+.previsao-card b{font-variant-numeric:tabular-nums}
+.previsao-card .fonte{color:var(--mut)}
+.previsao-lista{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.previsao-item{padding:7px 10px;border-left:3px solid var(--warn);border-radius:6px;background:var(--bg)}
+.previsao-item .tit{font-weight:600;font-size:13px}
+.previsao-item .num{font-weight:700;font-variant-numeric:tabular-nums}
+.previsao-item .fonte{color:var(--mut);font-size:12px}
+.rodape-bloco{display:flex;flex-direction:column;margin-top:auto}
+.rodape-card{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;font-size:12px;color:var(--mut)}
+.rodape-card .rot{color:var(--mut)}.rodape-card b{color:var(--tx);font-weight:600}
+#btnExpandir{font-size:13px;padding:6px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.chip{display:inline-flex;align-items:center;gap:6px;padding:1px 10px;border-radius:99px;border:1px solid var(--bd);font-size:12px}.chip i{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0}.tag{display:inline-flex;align-items:center;padding:1px 8px;border:1px solid var(--bd);border-radius:99px;font-size:11px;line-height:1.6;color:var(--mut);background:var(--bg)}
+.tag.tipo{color:var(--pri);border-color:var(--pri);font-weight:600}
+.c0{color:var(--ok)}.c1{color:var(--warn)}.c2{color:var(--bad)}.mut{color:var(--mut)}
+.linha{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}.lbl{flex:0 0 92px;width:92px;color:var(--mut)}.lbl.w{flex:0 0 150px;width:150px}.linha .mut{flex:1;min-width:0}.sec{margin:12px 0 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.bar{flex:1;height:12px;background:var(--trilho);border:1px solid var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}
+.pct{flex:0 0 46px;width:46px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.aviso{margin:8px 0 0;padding:5px 10px;border-radius:6px;font-size:12.5px;background:var(--bg);border:0;border-left:3px solid var(--bd)}.aviso.n2{color:var(--bad);border-left-color:var(--bad)}.aviso.n1{color:var(--warn);border-left-color:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:10px;border-top:1px solid var(--bd);padding-top:10px;font-size:13px}.kv span{color:var(--mut)}
+.det{margin-top:12px;border-top:1px solid var(--bd);padding-top:6px;font-size:13px}.det summary{cursor:pointer;color:var(--pri);font-weight:600;list-style:none;display:flex;align-items:center;gap:6px}
+.det summary::-webkit-details-marker{display:none}
+.det summary::before{content:'▸';display:inline-block;transition:transform .15s}
+.det[open] summary::before{transform:rotate(90deg)}
+.det-corpo{padding-top:2px}
+.det .kv{border-top:0;padding-top:2px}
+.det .chips{margin:0}
+.dsec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:12px 0 4px}
+.nota{color:var(--mut);font-size:12px;margin:6px 0}
+.vazio{text-align:center;color:var(--mut);padding:40px 10px;border:1px dashed var(--bd);border-radius:12px}
+/* paginação */
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:13px;color:var(--mut)}
+.pager .pgs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pager .pg{min-width:34px;height:34px;padding:0 8px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.pager .pg.on{background:var(--pri);color:var(--prit);border-color:var(--pri);font-weight:700}
+.pager .gap{padding:0 4px}
+.pager select{padding:4px 8px}
+/* tabelas */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--bd)}
+td{padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+td input[type=text]{width:100%}
+tr.ja td{color:var(--mut)}
+.prog{height:10px;background:var(--trilho);border:1px solid var(--bd);border-radius:6px;overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;background:var(--pri);transition:width .3s}
+.msg{padding:8px 12px;border-radius:8px;font-size:13px;margin-top:10px;border:1px solid var(--bd)}.msg.erro{color:var(--bad);border-color:var(--bad)}.msg.ok{color:var(--ok);border-color:var(--ok)}
+.dica{font-size:12px;color:var(--mut);margin-top:6px}
+code{background:var(--trilho);padding:1px 6px;border-radius:5px;font-size:12px}
+dialog.painel{width:min(520px,calc(100% - 32px));max-height:90vh;overflow:auto;padding:18px 20px;margin:auto;color:var(--tx)}
+dialog.painel::backdrop{background:rgba(0,0,0,.4)}
+.oculto{display:none}
+/* ---------- estoque de toners ---------- */
+.tab-badge{display:inline-block;min-width:17px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--bad);color:#fff;font-size:10.5px;line-height:17px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;vertical-align:1px}
+.tab-badge.oculto{display:none}
+.cor-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mut);border:1px solid rgba(0,0,0,.18);vertical-align:-1px;margin-right:5px}
+.cont.est{cursor:default}
+.qtd-baixa{color:var(--bad)}.qtd-ok{color:var(--ok)}
+.badge-compartilhado{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--trilho);border:1px solid var(--bd);color:var(--mut);font-size:11px;line-height:16px;white-space:nowrap;vertical-align:1px}
+.acoes-est{white-space:nowrap;text-align:right}.acoes-est button{padding:3px 8px;font-size:12px;margin-left:2px}
+/* cards do estoque: um card por conjunto de modelos, uma linha por cor; colunas empacotam sem vãos */
+/* Futuro: modo "Organizar" com arrastar; ordem no localStorage e pendentes sempre no topo. */
+.est-cards{columns:2;column-gap:14px;column-fill:balance}
+.est-cards.oculto{display:none}
+.est-card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:12px;padding:12px 14px 8px;display:flex;flex-direction:column;gap:7px;min-width:0;width:100%;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin:0 0 14px}
+.est-card.baixa{border-left-color:var(--bad)}
+.est-card.pendente{border-left-color:var(--warn)}
+.est-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.est-card-tit-wrap{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+.est-card-titulo{font-size:15.5px;font-weight:700;line-height:1.25;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.est-tit-edit{border:0;background:none;color:var(--mut);padding:1px 5px;font-size:11px;border-radius:6px;line-height:1.2;flex:0 0 auto}
+.est-tit-edit:hover{color:var(--pri);background:var(--trilho)}
+.est-card-meta{font-size:11.5px;color:var(--mut);text-align:right;white-space:nowrap;line-height:1.35;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.est-card-meta b{font-size:15px;color:var(--tx)}
+.est-card-meta b.baixa{color:var(--bad)}
+.est-pend-tag{display:block;color:var(--warn);font-weight:600;font-size:10.5px}
+.est-card-modelos{font-size:11.5px;color:var(--mut);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
+.est-linhas{border-top:1px solid var(--bd);margin-top:3px}
+.est-linha{display:grid;grid-template-columns:minmax(76px,.9fr) minmax(68px,.8fr) minmax(84px,.85fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);position:relative}
+.est-linha:last-child{border-bottom:0}
+.est-cor-nome{display:flex;align-items:center;font-size:13px;font-weight:600;min-width:0;white-space:nowrap}
+.est-codigo{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.est-codigo code{font-size:11.5px;padding:1px 5px}
+.est-codigo.sem{font-style:italic}
+.est-saldo{font-size:12px;color:var(--mut);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.est-saldo b{font-size:15.5px;color:var(--ok)}
+.est-saldo.baixa b{color:var(--bad)}
+.est-linha-acoes{display:flex;justify-content:flex-end;align-items:center;gap:1px}
+.est-linha-acoes button{border:1px solid transparent;background:transparent;color:var(--mut);padding:2px 6px;font-size:13px;border-radius:6px;line-height:1.4}
+.est-linha-acoes button:hover{background:var(--trilho);color:var(--pri)}
+.est-menu{display:none;position:fixed;left:0;top:0;right:auto;z-index:30;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.2);padding:4px;min-width:112px}
+.est-linha.menu-aberto .est-menu{display:flex;flex-direction:column}
+.est-menu button{border:0;text-align:left;padding:5px 9px;font-size:12.5px;background:none;border-radius:5px}
+.est-menu button:hover{background:var(--trilho)}
+.est-menu button[data-est-rm]{color:var(--bad)}
+.est-tit-form{display:flex;gap:5px;align-items:center;width:100%}
+.est-tit-form input{flex:1;min-width:0;padding:4px 8px;font-size:13.5px}
+.est-tit-form button{padding:3px 8px;font-size:12px;flex:0 0 auto}
+.est-vazio{column-span:all;width:100%}
+@media(max-width:820px){.est-cards{columns:1}}
+@media(max-width:430px){.est-linha{grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0}.est-cor-nome{grid-column:1}.est-saldo{grid-column:2;grid-row:1}.est-codigo{grid-column:1;grid-row:2}.est-linha-acoes{grid-column:2;grid-row:2}}
+.est-pend{display:flex;flex-direction:column;gap:10px}
+.pend{background:var(--warn-bg);border:1px solid var(--warn);border-radius:10px;padding:10px 12px}
+.pend .p-tit{font-weight:700}
+.pend .barra{margin:8px 0 0}
+html.quiosque #aba-estoque,html.quiosque #aba-impressoras{display:none!important}
+/* ---------- lista de impressoras ---------- */
+#impTabelaWrap,#impModeloTabelaWrap{overflow-x:auto}
+.imp-tabela th,.imp-tabela td{white-space:nowrap}
+.imp-tabela td{padding-left:6px;padding-right:6px}
+#impTabelaWrap th{padding:0}
+#impModeloTabelaWrap th{padding-left:6px;padding-right:6px}
+.imp-tabela th.imp-num{text-align:right}
+#impTabelaWrap th button.imp-ord{border:0;background:none;padding:6px 6px;font:inherit;font-size:12px;color:var(--mut);font-weight:600;display:inline-flex;align-items:center;gap:4px;border-radius:6px;width:100%;text-align:left}
+.imp-tabela th button.imp-ord:hover{color:var(--pri);background:var(--trilho)}
+.imp-tabela th[aria-sort=ascending] button,.imp-tabela th[aria-sort=descending] button{color:var(--pri)}
+.imp-tabela th.imp-num button{justify-content:flex-end}
+.imp-seta{font-size:9px;line-height:1}
+.imp-nome,.imp-local,.imp-modelo{display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.imp-nome{font-weight:600;max-width:200px}
+.imp-local{max-width:160px}
+.imp-modelo{max-width:250px}
+.imp-toners{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 9px;font-size:12px;font-variant-numeric:tabular-nums;min-width:130px}
+.imp-t{display:inline-flex;align-items:center;gap:4px}
+.imp-t i{width:8px;height:8px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.18);flex:0 0 auto}
+.imp-t b{font-weight:700}
+.imp-t.sem{color:var(--mut)}
+.imp-tabela td.imp-wrap{white-space:normal}
+.imp-nomes{display:block;color:var(--mut);font-size:12px;margin-top:2px;max-width:420px;line-height:1.4}
+.imp-grupo{font-weight:600;max-width:280px;display:inline-block;white-space:normal;line-height:1.35}
+.imp-tabela td.imp-num{text-align:right;font-variant-numeric:tabular-nums}
+.imp-tabela tbody tr:hover{background:var(--bg)}
+@media(max-width:640px){.wrap{padding:14px 12px 30px}.grid{grid-template-columns:1fr}}
+/* ---------- modo quiosque (TV/monitor) ---------- */
+#qBar{display:none}
+html.quiosque,html.quiosque body{height:100%;overflow:hidden}
+html.quiosque .wrap{max-width:none;height:100vh;height:100dvh;padding:0;display:flex;flex-direction:column;overflow:hidden;zoom:var(--qs,1)}
+html.quiosque .wrap>header,html.quiosque nav.tabs,html.quiosque #resumo,html.quiosque #aba-monitor>.painel,html.quiosque #pagerMon{display:none!important}
+html.quiosque #qBar{display:flex;align-items:center;gap:18px;height:56px;flex:0 0 56px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--bd);white-space:nowrap;overflow:hidden}
+.q-tit{font-weight:700;font-size:15px}
+.q-counts{display:flex;align-items:baseline;gap:14px;font-size:12px;color:var(--mut)}
+.q-c{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+.q-c b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.q-c.q2 b{color:var(--bad)}.q-c.q1 b{color:var(--warn)}.q-c.qo b{color:var(--mut)}.q-c.q0 b{color:var(--ok)}
+.q-upd{font-size:12px;color:var(--mut)}
+.q-sp{flex:1}
+.q-pag{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+#qSair{font-size:12px;padding:3px 10px;color:var(--mut);background:transparent}
+html.quiosque #aba-monitor{display:flex!important;flex-direction:column;flex:1 1 auto;min-height:0}
+html.quiosque #grid{flex:1 1 auto;min-height:0;align-items:stretch;gap:var(--qgap,10px);grid-template-columns:repeat(var(--qcols,5),minmax(0,1fr));grid-auto-rows:var(--qcard-h,220px);align-content:start;padding:12px 16px 14px;overflow:hidden}
+html.quiosque .card.qc{height:100%;min-width:0;padding:10px 11px;border-radius:12px;overflow:hidden;gap:0}
+.qc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.qc-nome{font-size:15px;font-weight:700;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qc .badge{font-size:10px;padding:2px 7px;flex:0 0 auto}
+.qc-sub{font-size:11px;color:var(--mut);line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qc-tags{display:flex;align-items:center;gap:4px;margin-top:5px;min-height:16px;overflow:hidden;white-space:nowrap}
+.qc-tags .tag{font-size:9.5px;line-height:1.55;padding:0 6px;flex:0 0 auto}
+.qc-tags .q-mais-tag{font-size:9.5px;color:var(--mut);flex:0 0 auto}
+.qc-toners{flex:1 1 auto;min-height:34px;display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:6px 0 4px;overflow:hidden}
+.qc-t{height:100%;min-height:0;width:44px;max-width:24%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.qc-tv{font-size:10px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.qc-tb{width:16px;flex:1 1 auto;min-height:14px;max-height:110px;background:var(--trilho);border:1px solid var(--bd);border-radius:5px;position:relative;overflow:hidden}
+.qc-tb i{position:absolute;left:0;right:0;bottom:0;display:block}
+.qc-tl{font-size:9px;line-height:1;color:var(--mut)}
+.qc-t.sem .qc-tb{border-style:dashed;background:transparent}
+.qc-t.sem .qc-tv{color:var(--mut)}
+.qc-toners.vazio-t{align-items:center;justify-content:center;color:var(--mut);font-size:10.5px}
+.qc-aviso{flex:0 0 auto;margin-top:0;padding:4px 7px;border-radius:6px;background:var(--bg);border-left:3px solid var(--bd);color:var(--mut);font-size:11px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qc-aviso.n2{color:var(--bad);border-left-color:var(--bad)}
+.qc-aviso.n1{color:var(--warn);border-left-color:var(--warn)}
+.qc-aviso.ok{color:var(--ok);border-left-color:var(--ok)}
+.qc-aviso .q-mais{font-weight:700}
+@media(max-width:900px){html.quiosque #qBar{gap:10px}.q-upd{display:none}.q-tit{font-size:13px}}
+</style></head><body><div class="wrap">
+<div id="qBar" aria-hidden="true">
+  <div class="q-tit">Monitor de Impressoras</div>
+  <div class="q-counts" id="qCounts"></div>
+  <div class="q-upd" id="qAtualizado">carregando…</div>
+  <div class="q-sp"></div>
+  <div class="q-pag" id="qPag"></div>
+  <button type="button" id="qSair" title="Sair do modo quiosque (Esc)">Sair</button>
+</div>
+<header><div><h1>Monitor de Impressoras</h1><div class="sub" id="sub">carregando…</div></div>
+<div><button id="btnQ" title="Abre o painel em tela cheia para TV/monitor (Esc para sair)">Quiosque</button> <button id="csv" title="Baixa o estado atual de todas as impressoras em CSV (abre no Excel)">Baixar CSV</button> <button id="tema" title="Alterna claro/escuro">Tema</button></div></header>
+
+<nav class="tabs" role="tablist">
+<button class="tab on" data-aba="monitor" role="tab">Monitor</button>
+<button class="tab" data-aba="impressoras" role="tab">Impressoras</button>
+<button class="tab" data-aba="estoque" role="tab">Estoque de toners<span class="tab-badge oculto" id="tabEstoqueBadge">0</span></button>
+<button class="tab" data-aba="mapear" role="tab">Buscar por faixa de IP</button>
+<button class="tab" data-aba="cadastrar" role="tab">Cadastrar por IP</button>
+</nav>
+
+<!-- MONITOR -->
+<section id="aba-monitor">
+  <div class="resumo" id="resumo"></div>
+  <div class="painel"><div class="barra" style="margin:0">
+    <div class="campo grow"><label class="lbl2" for="fBusca">Buscar (nome, local, modelo, IP ou marcação)</label><input id="fBusca" type="search" placeholder="ex.: Impressora 01, 1º andar, 10.0.0.10"></div>
+    <div class="campo grow"><label class="lbl2" for="fFaixa">Filtrar por faixa de IP</label><input id="fFaixa" placeholder="ex.: 10.0.0.0/24, 10.0.0.10-50, 10.0.0.*"></div>
+    <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button id="limpar">Limpar filtros</button></div>
+  </div>
+  <div class="barra" style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--bd)">
+    <div class="campo" style="flex:0 0 auto;min-width:0"><span class="lbl2">Tipo de impressão</span><div class="seg" id="fTipo" role="group" aria-label="Tipo de impressão"></div></div>
+    <div class="campo oculto" id="fTagBox" style="flex:0 1 220px"><label class="lbl2" for="fTag">Marcação</label><select id="fTag"><option value="">todas</option></select></div>
+    <div class="grow"></div>
+    <div class="campo" style="flex:0 0 auto"><span class="lbl2">Detalhes</span><button type="button" id="btnExpandir" title="Mostra ou esconde as informações completas de todas as impressoras filtradas">Expandir todos</button></div>
+  </div>
+  <div class="dica" id="dicaFaixa">Aceita CIDR (<code>10.0.0.0/24</code>), intervalo (<code>10.0.0.10-50</code>), curinga (<code>10.0.0.*</code>) ou prefixo (<code>10.0.0</code>); várias separadas por vírgula. Os cards aparecem do mais crítico para o normal; use <b>Tipo de impressão</b> e <b>Marcação</b> para cruzar os filtros.</div></div>
+  <div class="grid" id="grid"></div>
+  <div class="pager" id="pagerMon"></div>
+</section>
+
+<!-- IMPRESSORAS -->
+<section id="aba-impressoras" class="oculto">
+  <div class="resumo" id="impResumo"></div>
+  <div class="painel">
+    <div class="barra" style="margin:0">
+      <div class="campo grow"><label class="lbl2" for="impBusca">Buscar (nome, local, modelo, IP ou marcação)</label><input id="impBusca" type="search" placeholder="ex.: Impressora 01, 1º andar, 10.0.0.10"></div>
+      <div class="campo" style="flex:0 0 170px"><label class="lbl2" for="impSit">Situação</label><select id="impSit"><option value="todas">Todas as situações</option><option value="critica">Críticas</option><option value="atencao">Em atenção</option><option value="off">Sem resposta</option><option value="ok">Normais</option></select></div>
+      <div class="campo" style="flex:0 0 210px"><label class="lbl2" for="impModelo">Modelo</label><select id="impModelo"><option value="">Todos os modelos</option></select></div>
+      <div class="campo" style="flex:0 0 180px"><label class="lbl2" for="impLocal">Local</label><select id="impLocal"><option value="">Todos os locais</option></select></div>
+      <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button id="impLimpar">Limpar filtros</button></div>
+    </div>
+    <div class="barra" style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--bd)">
+      <div class="campo" style="flex:0 0 auto"><span class="lbl2">Tipo de impressão</span><div class="seg" id="impTipo" role="group" aria-label="Tipo de impressão"></div></div>
+      <div class="grow"></div>
+      <div class="campo" style="flex:0 0 auto"><span class="lbl2">Visualização</span><div class="seg" id="impVista" role="group" aria-label="Visualização da lista"><button type="button" data-vista="impressora" class="on">Por impressora</button><button type="button" data-vista="modelo">Por modelo</button></div></div>
+    </div>
+    <div class="dica">Lista somente leitura. Para editar nome, local ou marcações, use o card na aba <b>Monitor</b>. O modelo é o informado pela impressora na última coleta; quando ela está sem resposta, aparece como <b>—</b>. Em telas estreitas, arraste a tabela para o lado para ver todas as colunas.</div>
+    <div id="impTabelaWrap" style="margin-top:10px">
+      <table class="imp-tabela">
+        <thead><tr id="impTh"></tr></thead>
+        <tbody id="impTb"><tr><td colspan="9"><div class="vazio">Carregando impressoras…</div></td></tr></tbody>
+      </table>
+    </div>
+    <div id="impModeloTabelaWrap" class="oculto" style="margin-top:10px">
+      <table class="imp-tabela">
+        <thead><tr><th>Modelo</th><th>Impressoras</th><th>Tipo</th><th>Sem resposta</th><th>Menor toner</th><th class="imp-num">Páginas totais</th></tr></thead>
+        <tbody id="impModeloTb"><tr><td colspan="6"><div class="vazio">Carregando impressoras…</div></td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pagerImp"></div>
+  </div>
+</section>
+
+<!-- ESTOQUE DE TONERS -->
+<section id="aba-estoque" class="oculto">
+  <div class="resumo" id="estResumo"></div>
+
+  <div class="painel oculto" id="estPendBox">
+    <div class="barra" style="margin:0 0 10px"><b>Trocas detectadas aguardando confirmação</b><span class="grow"></span><span class="nota" style="margin:0">O nível subiu para 99% ou mais: confirme se o toner foi trocado.</span></div>
+    <div class="est-pend" id="estPend"></div>
+  </div>
+
+  <div class="painel">
+    <div class="barra" style="margin:0 0 10px">
+      <div class="campo grow"><label class="lbl2" for="estBusca">Buscar item (código, descrição, modelo, cor ou nome do card)</label><input id="estBusca" type="search" placeholder="ex.: MONO-001, ciano, Modelo Colorido A"></div>
+      <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="estCor">Cor</label><select id="estCor"><option value="">Todas as cores</option><option value="K">Preto</option><option value="C">Ciano</option><option value="M">Magenta</option><option value="Y">Amarelo</option></select></div>
+      <div class="campo" style="flex:0 0 170px"><label class="lbl2" for="estSit">Situação</label><select id="estSit"><option value="">Toda a situação</option><option value="abaixo">Abaixo do mínimo</option><option value="com">Com saldo</option><option value="sem">Sem saldo</option></select></div>
+      <div class="campo" style="flex:0 0 auto"><span class="lbl2">Visualização</span><div class="seg" id="estVista" role="group" aria-label="Visualização do estoque"><button type="button" data-vista="cartoes" class="on">Cartões</button><button type="button" data-vista="tabela">Tabela</button></div></div>
+    </div>
+    <div class="barra" style="margin:0 0 12px">
+      <div class="dica grow" style="margin:0">Use <b>Renomear</b> para editar o nome do card. O subtítulo mostra os modelos compatíveis; saldos e mínimos são por cor.</div>
+      <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button type="button" id="estGerar" title="Cria um item por grupo/cor das impressoras do painel; modelos que usam o mesmo toner compartilham um único saldo. Não altera saldos.">Gerar itens das impressoras</button></div>
+      <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button type="button" class="pri" id="estNovo">+ Novo item</button></div>
+    </div>
+    <div id="estCards" class="est-cards"></div>
+    <div id="estTabela" class="oculto" style="overflow-x:auto"><table>
+      <thead><tr><th>Cor</th><th>Código</th><th>Descrição</th><th>Modelos compatíveis</th><th>Qtd.</th><th>Mín.</th><th style="text-align:right">Ações</th></tr></thead>
+      <tbody id="estTb"></tbody>
+    </table></div>
+    <div class="dica">Quantidade é o que existe hoje no TI. <b>+ Entrada</b> soma, <b>- Saída</b> subtrai e o <b>ajuste de inventário</b> define o saldo contado. Itens gerados sem código podem ser completados em <b>Editar</b>.</div>
+    <div id="estMsg"></div>
+  </div>
+
+  <div class="painel">
+    <div class="barra" style="margin:0 0 10px"><b>Histórico de movimentações</b><span class="grow"></span><button type="button" id="estAtualizar">Atualizar</button></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Quando</th><th>Tipo</th><th>Impressora</th><th>Cor</th><th>Item</th><th>Qtd.</th><th>Observação</th></tr></thead>
+      <tbody id="estHist"></tbody>
+    </table></div>
+    <div class="dica">Guardamos as últimas 500 movimentações, incluindo trocas confirmadas, ignoradas e baixas manuais.</div>
+  </div>
+</section>
+
+<!-- MAPEAR -->
+<section id="aba-mapear" class="oculto">
+  <div class="painel">
+    <div class="barra" style="margin:0">
+      <div class="campo grow"><label class="lbl2" for="mFaixa">Faixa de IPs a varrer</label><input id="mFaixa" placeholder="ex.: 10.0.0.0/24  ou  10.0.0.10-80"></div>
+      <div class="campo" style="flex:0 0 150px;min-width:130px"><label class="lbl2" for="mCom">Comunidade SNMP</label><input id="mCom" value="public" autocomplete="off"></div>
+      <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button class="pri" id="mIr">Varrer</button></div>
+    </div>
+    <div class="dica">Somente leitura (SNMP v2c). Só faixas de rede interna e até 4096 endereços por vez. Rode só nas faixas que o TI autoriza. Equipamento com SNMP desligado ou outra comunidade não aparece.</div>
+    <div id="mProg" class="oculto"><div class="prog"><i id="mProgI" style="width:0"></i></div><div class="dica" id="mProgT"></div></div>
+    <div id="mMsg"></div>
+  </div>
+  <div class="painel oculto" id="mRes">
+    <div class="barra"><b id="mResT"></b><span class="grow"></span><button id="mTodas">Marcar novas</button><button id="mNenhuma">Desmarcar</button><button class="pri" id="mCad">Cadastrar marcadas</button></div>
+    <div style="overflow-x:auto"><table><thead><tr><th style="width:34px"></th><th>IP</th><th>Equipamento</th><th>Nome no painel</th><th>Onde fica</th><th>Situação</th></tr></thead><tbody id="mTb"></tbody></table></div>
+    <div class="pager" id="pagerMap"></div>
+  </div>
+</section>
+
+<!-- CADASTRAR -->
+<section id="aba-cadastrar" class="oculto">
+  <div class="painel">
+    <div class="barra" style="margin:0;align-items:flex-end">
+      <div class="campo"><label class="lbl2" for="cIp">Endereço IP *</label><input id="cIp" placeholder="10.0.0.50" inputmode="decimal"></div>
+      <div class="campo"><label class="lbl2" for="cNome">Nome no painel</label><input id="cNome" placeholder="vazio = usa o nome que a impressora informa"></div>
+      <div class="campo"><label class="lbl2" for="cLocal">Onde fica</label><input id="cLocal" placeholder="andar, sala ou setor"></div>
+      <div class="campo" style="flex:0 0 140px;min-width:120px"><label class="lbl2" for="cCom">Comunidade SNMP</label><input id="cCom" value="public" autocomplete="off"></div>
+      <div style="flex:0 0 auto"><button class="pri" id="cIr">Cadastrar</button></div>
+    </div>
+    <div class="dica">O monitor confere se o IP responde como impressora antes de cadastrar. Se a impressora estiver desligada agora, dá para cadastrar mesmo assim: ela aparece como “sem resposta” até ligar.</div>
+    <div id="cMsg"></div>
+  </div>
+</section>
+
+<dialog id="dlgEditar" class="painel" aria-labelledby="dTitulo">
+  <form id="formEditar">
+    <div class="top" style="margin-bottom:12px">
+      <h2 id="dTitulo" style="font-size:17px;margin:0">Editar impressora</h2>
+      <button type="button" id="dFechar" aria-label="Fechar" title="Fechar" style="border:0;background:none;padding:2px 8px;color:var(--mut);font-size:16px">✕</button>
+    </div>
+    <div class="campo" style="margin-bottom:10px"><label class="lbl2" for="dNome">Nome no painel</label><input id="dNome" maxlength="80" autocomplete="off"></div>
+    <div class="campo" style="margin-bottom:10px"><label class="lbl2" for="dLocal">Onde fica</label><input id="dLocal" maxlength="80" placeholder="a definir" autocomplete="off"></div>
+    <div class="campo" style="margin-bottom:4px"><span class="lbl2">Tipo de impressão</span><div class="seg" id="dTipo" role="group" aria-label="Tipo de impressão"><button type="button" data-tipo="auto">Automático</button><button type="button" data-tipo="cor">Colorida</button><button type="button" data-tipo="pb">Preto e branco</button></div></div>
+    <div class="dica" id="dDetectado"></div>
+    <div class="campo" style="margin-top:10px"><label class="lbl2" for="dTags">Outras marcações</label><input id="dTags" maxlength="220" placeholder="ex.: Alugada, Recepção, Contrato 2026" autocomplete="off"></div>
+    <div class="dica">Separe por vírgula; até 8 marcações de 24 caracteres. As marcações aparecem no card e no filtro.</div>
+    <div class="barra" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="dCancelar">Cancelar</button><button type="submit" class="pri" id="dSalvar">Salvar</button></div>
+    <div id="dMsg"></div>
+  </form>
+</dialog>
+
+<dialog id="dlgItem" class="painel" aria-labelledby="iTitulo">
+  <form id="formItem">
+    <div class="top" style="margin-bottom:12px">
+      <h2 id="iTitulo" style="font-size:17px;margin:0">Novo item de estoque</h2>
+      <button type="button" id="iFechar" aria-label="Fechar" title="Fechar" style="border:0;background:none;padding:2px 8px;color:var(--mut);font-size:16px">✕</button>
+    </div>
+    <div class="barra" style="margin:0;gap:10px">
+      <div class="campo" style="flex:0 0 140px"><label class="lbl2" for="iCor">Cor *</label><select id="iCor"><option value="K">Preto (K)</option><option value="C">Ciano (C)</option><option value="M">Magenta (M)</option><option value="Y">Amarelo (Y)</option></select></div>
+      <div class="campo"><label class="lbl2" for="iCodigo">Código</label><input id="iCodigo" maxlength="40" placeholder="ex.: MONO-001, COLOR-001" autocomplete="off"></div>
+    </div>
+    <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="iDesc">Descrição *</label><input id="iDesc" maxlength="120" placeholder="ex.: Ciano — Modelo Colorido A" autocomplete="off"></div>
+    <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="iModelos">Modelos compatíveis</label><input id="iModelos" list="iModelosLista" placeholder="separe por vírgula; ex.: Modelo Colorido A, Modelo Colorido B" autocomplete="off"><datalist id="iModelosLista"></datalist></div>
+    <div class="dica">Modelos que usam o mesmo cartucho (mesmo código ou mesmo grupo configurado) compartilham um único saldo. Liste todos os modelos compatíveis.</div>
+    <div class="barra" style="margin:10px 0 0;gap:10px">
+      <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="iQtd">Quantidade em estoque *</label><input id="iQtd" type="number" min="0" max="99999" step="1" value="0"></div>
+      <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="iMin">Estoque mínimo</label><input id="iMin" type="number" min="0" max="99999" step="1" value="1"></div>
+    </div>
+    <div class="dica">O mínimo serve só para destacar itens em falta no resumo; não bloqueia trocas.</div>
+    <div class="barra" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="iCancelar">Cancelar</button><button type="submit" class="pri" id="iSalvar">Salvar</button></div>
+    <div id="iMsg"></div>
+  </form>
+</dialog>
+
+<dialog id="dlgMov" class="painel" aria-labelledby="movTitulo">
+  <form id="formMov">
+    <div class="top" style="margin-bottom:12px">
+      <h2 id="movTitulo" style="font-size:17px;margin:0">Movimentar estoque</h2>
+      <button type="button" id="movFechar" aria-label="Fechar" title="Fechar" style="border:0;background:none;padding:2px 8px;color:var(--mut);font-size:16px">✕</button>
+    </div>
+    <div class="nota" id="movItemTxt" style="margin:0 0 10px"></div>
+    <div class="campo"><label class="lbl2" for="movTipo">Tipo</label><select id="movTipo"><option value="entrada">Entrada (chegou toner)</option><option value="saida">Saída (usei no TI)</option><option value="ajuste">Ajuste de inventário (contagem)</option></select></div>
+    <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="movQtd">Quantidade *</label><input id="movQtd" type="number" min="0" max="99999" step="1" value="1"></div>
+    <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="movObs">Observação</label><input id="movObs" maxlength="160" placeholder="opcional: nota fiscal, quem retirou, contagem" autocomplete="off"></div>
+    <div class="barra" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="movCancelar">Cancelar</button><button type="submit" class="pri" id="movSalvar">Registrar</button></div>
+    <div id="movMsg"></div>
+  </form>
+</dialog>
+
+<dialog id="dlgTroca" class="painel" aria-labelledby="tTitulo">
+  <div class="top" style="margin-bottom:12px">
+    <h2 id="tTitulo" style="font-size:17px;margin:0">Troca de toner detectada</h2>
+    <button type="button" id="tFechar" aria-label="Fechar" title="Fechar" style="border:0;background:none;padding:2px 8px;color:var(--mut);font-size:16px">✕</button>
+  </div>
+  <div id="tCorpo"></div>
+  <div class="campo" style="margin-top:12px"><label class="lbl2" for="tItem">Item do estoque para dar baixa</label><select id="tItem"></select></div>
+  <div class="nota" id="tEstoque"></div>
+  <div class="barra" style="justify-content:flex-end;margin:14px 0 0;flex-wrap:wrap">
+    <button type="button" id="tDepois" title="Fecha e mantém a pendência para depois">Depois</button>
+    <button type="button" id="tIgnorar" title="Registra que o toner não foi trocado e tira o evento da lista">Não foi trocado</button>
+    <button type="button" id="tSemBaixa" title="Registra a troca sem descontar do estoque">Sim, sem baixa</button>
+    <button type="button" class="pri" id="tConfirmar">Sim, foi trocado</button>
+  </div>
+  <div id="tMsg"></div>
+</dialog>
+</div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PECA=[['residuo','Caixa de resíduo','recebe o pó de toner que sobra; quando enche, a impressora para'],['correia','Correia de transferência','leva a imagem do toner até o papel'],['tambor','Tambor (cilindro)','forma a imagem; desgasta com as páginas'],['fusor','Fusor','prende o toner no papel com calor'],['kit','Kit de manutenção','troca preventiva de peças']];
+const tipoPeca=x=>{if('KCMY'.includes(x.cor)&&x.cor)return null;const d=String(x.nome).toLowerCase(),w={residuo:['waste','resíduo','residuo'],correia:['belt','correia','transfer'],tambor:['drum','tambor'],fusor:['fuser','fusor'],kit:['maintenance','manuten','kit']};return PECA.find(p=>w[p[0]].some(k=>d.includes(k)))||null};
+const COR={K:['Preto','var(--k)'],C:['Ciano','var(--c)'],M:['Magenta','var(--m)'],Y:['Amarelo','var(--y)']};
+const TX=['ok','atenção','crítico'];
+const TIPO_LBL={cor:'Colorida',pb:'Preto e branco'};
+const tipoManual=i=>i.tipo_impressao==='cor'||i.tipo_impressao==='pb'?i.tipo_impressao:null;
+const tipoDetectado=i=>{
+  const sup=i.suprimentos||[],txt=`${i.nome||''} ${i.modelo||''}`.toLowerCase();
+  if(sup.some(s=>['C','M','Y'].includes(String(s.cor||'').toUpperCase())))return'cor';
+  if(/color/.test(txt))return'cor';
+  if(i.brother&&i.brother.contadores&&i.brother.contadores.colorido>0)return'cor';
+  if(sup.length||/preto\s*e\s*branco|p&b|monocrom|mono/.test(txt))return'pb';
+  return null;
+};
+const tipoDe=i=>tipoManual(i)||tipoDetectado(i);
+const tagsCustom=i=>Array.isArray(i.tags)?i.tags.filter(t=>String(t||'').trim()):[];
+const guarda=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('imp_'+k));localStorage.setItem('imp_'+k,JSON.stringify(v))}catch(e){return null}};
+$('#tema').onclick=()=>{const r=document.documentElement,t=r.dataset.tema||(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro');r.dataset.tema=t==='escuro'?'claro':'escuro'};
+
+// ---------- abas ----------
+function aba(n){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.aba===n));['monitor','impressoras','estoque','mapear','cadastrar'].forEach(a=>$('#aba-'+a).classList.toggle('oculto',a!==n));guarda('aba',n)}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{aba(b.dataset.aba);if(b.dataset.aba==='estoque')carregarEstoque();if(b.dataset.aba==='impressoras')desenharImpressoras()});
+aba(guarda('aba')||'monitor');
+
+// ---------- faixa de IP (filtro dinâmico) ----------
+const ipn=s=>{const p=s.split('.').map(Number);return p.length===4&&p.every(x=>x>=0&&x<=255)?((p[0]*256+p[1])*256+p[2])*256+p[3]:null};
+function faixa(tok){
+  tok=tok.trim();if(!tok)return null;let m;
+  if((m=tok.match(/^(\d+\.\d+\.\d+\.\d+)\/(\d+)$/))){const b=ipn(m[1]),k=+m[2];if(b==null||k>32)return null;const t=2**(32-k),lo=Math.floor(b/t)*t;return[lo,lo+t-1]}
+  if((m=tok.match(/^(\d+\.\d+\.\d+\.\d+)\s*-\s*(\d+(?:\.\d+\.\d+\.\d+)?)$/))){const a=ipn(m[1]);const e=m[2].includes('.')?ipn(m[2]):ipn(m[1].replace(/\d+$/,m[2]));return a==null||e==null?null:[Math.min(a,e),Math.max(a,e)]}
+  const p=tok.replace(/\.?\*$/,'').replace(/\.$/,'').split('.');
+  if(p.length<=4&&p.every(x=>/^\d{1,3}$/.test(x)&&+x<=255)){const f=[...p];while(f.length<4)f.push(null);const lo=f.map(x=>x==null?0:+x),hi=f.map(x=>x==null?255:+x);const c=a=>((a[0]*256+a[1])*256+a[2])*256+a[3];return[c(lo),c(hi)]}
+  return null;
+}
+const faixas=txt=>txt.split(/[,;\s]+/).filter(Boolean).map(faixa);
+
+// ---------- paginação (reutilizável) ----------
+function pager(el,st,total,redesenhar,tams=[6,12,24,48]){
+  const pgs=Math.max(1,Math.ceil(total/st.tam));st.pag=Math.min(Math.max(1,st.pag),pgs);
+  const a=total?(st.pag-1)*st.tam+1:0,b=Math.min(total,st.pag*st.tam);
+  const nums=[];for(let i=1;i<=pgs;i++)if(i===1||i===pgs||Math.abs(i-st.pag)<=1||(st.pag<=3&&i<=4)||(st.pag>=pgs-2&&i>=pgs-3))nums.push(i);
+  let h=`<div>Mostrando <b>${a}–${b}</b> de <b>${total}</b></div>`;
+  if(pgs>1){h+='<div class="pgs">';const bt=(r,p,dis,on)=>`<button class="pg${on?' on':''}" data-p="${p}" ${dis?'disabled':''} ${on?'aria-current="page"':''} aria-label="${r}">${r.length<3?r:r}</button>`;
+    h+=bt('«',1,st.pag===1)+bt('‹',st.pag-1,st.pag===1);
+    let ant=0;nums.forEach(n=>{if(ant&&n-ant>1)h+='<span class="gap">…</span>';h+=bt(String(n),n,false,n===st.pag);ant=n});
+    h+=bt('›',st.pag+1,st.pag===pgs)+bt('»',pgs,st.pag===pgs)+'</div>'}
+  h+=`<div>Por página <select>${tams.map(t=>`<option${t===st.tam?' selected':''}>${t}</option>`).join('')}</select></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('button[data-p]').forEach(x=>x.onclick=()=>{st.pag=+x.dataset.p;redesenhar();el.scrollIntoView({block:'nearest'})});
+  el.querySelector('select').onchange=e=>{st.tam=+e.target.value;st.pag=1;guarda('tam_'+(el.id),st.tam);redesenhar()};
+  return[(st.pag-1)*st.tam,st.pag*st.tam];
+}
+
+// ---------- monitor ----------
+let ULT=null,SIT='todas',TIPO_FILTRO='todas',TAG_FILTRO='';
+const ABERTOS=new Set();  // detalhes abertos por impressora, preservados entre as atualizações de 15 s
+const PM={pag:1,tam:guarda('tam_pagerMon')||12},PP={pag:1,tam:guarda('tam_pagerMap')||10};
+// lista de impressoras: paginação, visão e ordenação ficam no navegador; filtros são da sessão
+const IMP={pag:1,tam:guarda('tam_pagerImp')||24};
+const IMP_DIR={nome:1,local:1,modelo:1,ip:1,tipo:1,sit:-1,toner:1,paginas:-1,coleta:-1};
+let IMP_VISTA=guarda('impVista')==='modelo'?'modelo':'impressora';
+let IMP_ORD=guarda('impOrd');
+if(!IMP_ORD||!IMP_DIR[IMP_ORD.campo]||(IMP_ORD.dir!==1&&IMP_ORD.dir!==-1))IMP_ORD={campo:'nome',dir:1};
+const IMP_F={tipo:'todas',sit:'todas',modelo:'',local:''};
+let IMP_OPCOES_SIG='';
+// quiosque: layout compacto, sem filtros, com rotação automática quando não couber tudo
+let QUIOSQUE=false,QPAG=1,QROT=20,QTIMER=null,QWAKE=null,QFS=false,QFILTRO=null,QRESZ=null;
+const QMINW=238,QMINH=196,QMAXH=320;
+const pior=i=>!i.online?1:Math.max(0,...Object.values(i.situacao||{}),...(i.avisos||[]).map(a=>a.nivel));
+const chip=(rot,n)=>`<span class="chip c${n}"><i></i>${rot}${n?' · '+TX[n]:''}</span>`;
+const limpaAviso=t=>String(t||'').replace(/^Impressora [^:]*: /,'');
+const pesoAviso=t=>{
+  const s=limpaAviso(t).toLowerCase();
+  if(s.includes('atolamento'))return 0;
+  if(s.includes('toner'))return 1;
+  if(s.includes('tambor')||s.includes('cilindro')||s.includes('drum'))return 2;
+  return 3;
+};
+const ordemAviso=(a,b)=>(b.nivel-a.nivel)||(pesoAviso(a.texto)-pesoAviso(b.texto));
+const barraHTML=(rot,cor,p,title,wide)=>{
+  const cls=p<=10?'c2':p<=20?'c1':'';
+  return `<div class="linha"${title?` title="${esc(title)}"`:''}><div class="lbl${wide?' w':''}">${esc(rot)}</div><div class="bar"><i style="width:${Math.max(p,0)}%;background:${cor}"></i></div><div class="pct ${cls}">${p}%</div></div>`;
+};
+// Previsão de toner a partir de 10% (calculada no servidor; séries em toner_ciclos.json e toner_historico.csv)
+const FONTE_PREV={media_modelo:'média do modelo',media_impressora:'média da impressora',media:'média histórica',ritmo_atual:'ritmo atual',capacidade:'capacidade informada',sem_dados:'sem dados'};
+const CONF_PREV={alta:'confiança alta',media:'confiança média',baixa:'confiança baixa',sem_dados:'sem dados'};
+const prevDias=v=>v==null?'':(v<1?'<1 dia':nf(v)+(v===1?' dia':' dias'));
+function prevTexto(p){
+  const partes=[];
+  if(p.paginas_estimadas!=null)partes.push('≈ '+nf(p.paginas_estimadas)+(p.paginas_estimadas===1?' página':' páginas'));
+  if(p.dias_estimados!=null)partes.push(prevDias(p.dias_estimados));
+  return partes.length?partes.join(' · '):'sem dados suficientes';
+}
+const prevToners=i=>(i.suprimentos||[]).filter(s=>'KCMY'.includes(s.cor)&&s.previsao&&s.nivel_pct>=0&&s.nivel_pct<=10);
+const prevCSV=i=>prevToners(i).map(s=>{
+  const p=s.previsao,nome=(COR[s.cor]||[s.cor])[0];
+  return nome+': '+prevTexto(p)+' ('+(FONTE_PREV[p.fonte]||p.fonte||'')+', '+(CONF_PREV[p.confianca]||p.confianca||'')+')';
+}).join(' | ');
+function prevCard(i){
+  const ps=prevToners(i);
+  if(!ps.length)return '';
+  const itens=ps.map(s=>{
+    const p=s.previsao,nome=(COR[s.cor]||[s.cor])[0];
+    const tit=nome+': '+(FONTE_PREV[p.fonte]||p.fonte||'')+' · '+(CONF_PREV[p.confianca]||p.confianca||'')+(p.observacao?' · '+p.observacao:'');
+    return `<span title="${esc(tit)}">${esc(nome)} <b>${prevTexto(p)}</b></span>`;
+  });
+  return `<div class="previsao-card"><span class="rot">Previsão</span>${itens.join('<span class="fonte">·</span>')}</div>`;
+}
+function prevDetalhes(i){
+  const todos=(i.suprimentos||[]).filter(s=>'KCMY'.includes(s.cor));
+  if(!todos.some(s=>s.nivel_pct>=0))return '';
+  const baixos=todos.filter(s=>s.nivel_pct>=0&&s.nivel_pct<=10);
+  if(!baixos.length)return '';
+  let h='<div class="dsec">Previsão de vida útil do toner <span style="text-transform:none;font-weight:400">(a partir de 10%)</span></div>';
+  h+='<div class="previsao-lista">';
+  baixos.forEach(s=>{
+    const p=s.previsao,nome=(COR[s.cor]||[s.cor])[0],cor=(COR[s.cor]||[0,'var(--mut)'])[1];
+    h+=`<div class="previsao-item"><div class="tit"><span class="cor-dot" style="background:${cor}"></span> ${esc(nome)} <span class="mut">· ${s.nivel_pct}% agora</span></div>`;
+    if(p){
+      h+=`<div><span class="num">${prevTexto(p)}</span> <span class="fonte">· ${esc(FONTE_PREV[p.fonte]||p.fonte||'')} · ${esc(CONF_PREV[p.confianca]||p.confianca||'')}</span></div>`;
+      if(p.observacao)h+=`<div class="nota" style="margin:3px 0 0">${esc(p.observacao)}</div>`;
+      const det=[];
+      if(p.paginas_por_pct!=null)det.push(nf(p.paginas_por_pct)+' pág/%');
+      if(p.paginas_por_dia!=null)det.push(nf(p.paginas_por_dia)+' pág/dia');
+      if(p.ciclos_base)det.push(p.ciclos_base+(p.ciclos_base===1?' troca na média':' trocas na média'));
+      if(p.inicio_nivel!=null)det.push('início em '+p.inicio_nivel+'%');
+      if(det.length)h+=`<div class="nota" style="margin:3px 0 0">${esc(det.join(' · '))}</div>`;
+    }else{
+      h+='<div class="nota" style="margin:3px 0 0">Sem dados suficientes para estimar: ainda não houve queda observada desde 10%.</div>';
+    }
+    h+='</div>';
+  });
+  h+='</div>';
+  if(prevToners(i).length)h+='<div class="nota" style="margin:8px 0 0"><a href="/dados/toner_historico.csv" download>Baixar log de páginas e toner (CSV)</a></div>';
+  return h;
+}
+function card(i){
+  const n=pior(i),local=i.local&&i.local!=='a definir'?i.local+' · ':'',cls=!i.online?'so':n===2?'s2':n===1?'s1':'s0';
+  let h=`<div class="card ${cls}"><div class="top"><div><div class="nome">${esc(i.nome)}</div><div class="mod">${esc(local)}${esc(i.modelo||'')} · ${esc(i.ip)}</div></div><span class="badge ${i.online?'b'+n:'bo'}">${i.online?TX[n]:'sem resposta'}</span></div>`;
+  const tipo=tipoDe(i),tags=tagsCustom(i);
+  if(tipo||tags.length)h+=`<div class="tags">${tipo?`<span class="tag tipo" title="${tipoManual(i)?'Tipo marcado manualmente':'Tipo detectado automaticamente'}">${TIPO_LBL[tipo]}</span>`:''}${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`;
+  const ac=`<div class="acoes"><button data-ed="${esc(i.id)}">Editar</button><button data-rm="${esc(i.id)}">Remover</button></div>`;
+  if(!i.online)return h+`<div class="aviso n1">Sem resposta por SNMP (${esc(i.erro||'?')}). Desligada, fora da rede, SNMP desligado ou comunidade diferente.</div>`+`<div class="rodape-bloco">${ac}</div></div>`;
+  const ign=(i.ignorar_suprimentos||[]).map(x=>String(x).toLowerCase()),sup=(i.suprimentos||[]).filter(x=>!ign.includes(String(x.nome).toLowerCase()));
+  const km=sup.filter(x=>'KCMY'.includes(x.cor)),pecs=sup.filter(x=>tipoPeca(x)),outros=sup.filter(x=>!'KCMY'.includes(x.cor)&&!tipoPeca(x)&&x.nivel_pct>=0);
+  // toners em colunas verticais
+  if(km.length){
+    const cols=km.map(x=>{
+      const nome=(COR[x.cor]||[x.cor])[0],cor=(COR[x.cor]||[0,'var(--az)'])[1],p=x.nivel_pct;
+      if(!(p>=0))return `<div class="toner sem" title="${esc(nome)}: não informado por este modelo"><div class="val">—</div><div class="col"></div><div class="rot">${esc(nome)}</div></div>`;
+      return `<div class="toner" title="${esc(nome)}: ${p}%"><div class="val ${p<=10?'c2':p<=15?'c1':''}">${p}%</div><div class="col"><i style="height:${Math.max(0,Math.min(100,p))}%;background:${cor}"></i></div><div class="rot">${esc(nome)}</div></div>`;
+    }).join('');
+    h+=`<div class="toner-bloco"><div class="sup-tit">Toners</div><div class="toners">${cols}</div>${km.every(x=>!(x.nivel_pct>=0))?'<div class="nota" style="margin:8px 0 0">% de toner não informado por este modelo pelo SNMP padrão (só o aviso de baixo/fim).</div>':''}</div>`;
+  }
+  // peças e outros consumíveis em chips compactos
+  const mins=[];
+  pecs.forEach(x=>{const p=tipoPeca(x),v=x.nivel_pct;mins.push(`<span class="mini ${v>=0&&v<=10?'low':v>=0&&v<=20?'warn':''}" title="${esc(p[2])}">${esc(p[1])} <b>${v>=0?v+'%':'—'}</b></span>`)});
+  outros.forEach(x=>{mins.push(`<span class="mini ${x.nivel_pct<=10?'low':x.nivel_pct<=20?'warn':''}" title="${esc(x.nome)}">${esc(x.nome.replace(/ HP .*/,'').slice(0,18))} <b>${x.nivel_pct}%</b></span>`)});
+  if(mins.length)h+=`<div class="minis">${mins.join('')}</div>`;
+  h+=prevCard(i);
+  // avisos: até dois no card; todos ficam em "Ver detalhes"
+  const avs=(i.avisos||[]).slice().sort(ordemAviso);
+  avs.slice(0,2).forEach(a=>h+=`<div class="aviso n${a.nivel}">${esc(limpaAviso(a.texto))}</div>`);
+  if(avs.length>2){const extra=avs.length-2;h+=`<div class="nota">+${extra} ${extra===1?'aviso':'avisos'} em Ver detalhes.</div>`}
+  if(!avs.length)h+=`<div class="nota">Sem alertas no momento.</div>`;
+  // resumo de páginas e bandejas
+  const pg=(i.contadores||{}).paginas,band=(i.bandejas||[]).map(b=>`${esc(b.nome)}: ${b.nivel===0?'<span class="mut">vazia</span>':b.nivel>0||b.nivel===-3?'tem papel':'?'}`).join(' · ');
+  const rodape=`<div class="rodape-card"><span><span class="rot">Páginas</span> <b>${pg==null||pg>=100000000?'—':Number(pg).toLocaleString('pt-BR')}</b></span><span><span class="rot">Bandejas</span> ${band||'—'}</span></div>`;
+  const det=`<details class="det" data-det="${esc(i.id)}"${ABERTOS.has(i.id)?' open':''}><summary>Ver detalhes</summary><div class="det-corpo">${corpoDetalhes(i,pecs,outros)}</div></details>`;
+  return h+`<div class="rodape-bloco">${rodape}${det}${ac}</div></div>`;
+}
+const dur=s=>{if(s==null)return null;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600);return d?d+' d '+h+' h':h+' h '+Math.floor(s%3600/60)+' min'};
+const nf=v=>Number(v).toLocaleString('pt-BR');
+function corpoDetalhes(i,pecs,outros){
+  const s=i.situacao||{};
+  let h='<div class="dsec">Situação por categoria</div><div class="chips">'+chip('Atolamento',s.atolamento||0)+chip('Tampa',s.tampa||0)+chip('Toner',s.toner||0)+chip('Peças',s.pecas||0)+'</div>';
+  const avs=(i.avisos||[]).slice().sort(ordemAviso);
+  if(avs.length){h+='<div class="dsec">Avisos</div>';avs.forEach(a=>h+=`<div class="aviso n${a.nivel}">${esc(limpaAviso(a.texto))}</div>`)}
+  h+=prevDetalhes(i);
+  if(pecs.length){
+    h+='<div class="dsec">Saúde das peças <span style="text-transform:none;font-weight:400">(vida restante)</span></div>';
+    pecs.forEach(x=>{
+      const p=tipoPeca(x),v=x.nivel_pct;
+      if(v>=0){
+        const cor=v<=10?'var(--bad)':v<=20?'var(--warn)':'var(--ok)';
+        h+=barraHTML(p[1],cor,v,p[2],true);
+        if(x.restante)h+=`<div class="nota" style="margin:-2px 0 4px 160px">≈ ${Number(x.restante).toLocaleString('pt-BR')} de ${Number(x.capacidade).toLocaleString('pt-BR')} páginas</div>`;
+      }else{
+        h+=`<div class="linha" title="${esc(p[2])}"><div class="lbl w">${esc(p[1])}</div><div class="mut">sem percentual neste modelo; avisa pelo alerta da impressora</div></div>`;
+      }
+    });
+  }
+  if(outros.length){h+='<div class="dsec">Outros consumíveis</div>';outros.forEach(x=>h+=barraHTML(x.nome.replace(/ HP .*/,'').slice(0,18),'var(--az)',x.nivel_pct,x.nome,true))}
+  const msgs=(i.mensagens||[]).filter(m=>m&&!/^(ready|pronta|sleep|energy|power)/i.test(m.trim()));
+  if(msgs.length)h+='<div class="dsec">Mensagem da impressora</div><div class="nota" style="margin:0">'+msgs.map(esc).join(' · ')+'</div>';
+  const bj=(i.bandejas||[]).map(b=>esc(b.nome)+(b.capacidade?' · '+b.capacidade+' fls':'')+(b.papel?' · '+b.papel.formato:'')+(b.tipo_papel?' · '+esc(b.tipo_papel):'')).join('<br>');
+  if(bj)h+='<div class="dsec">Bandejas (capacidade, formato, tipo)</div><div class="nota" style="margin:0">'+bj+'</div>';
+  return h+detalhesInfo(i)+brotherInfo(i);
+}
+function detalhesInfo(i){
+  const S=i.sistema||{},R=i.rede,L=[],add=(k,v,cls)=>{if(v!=null&&v!=='')L.push('<div><span>'+k+'</span><br><b class="'+(cls||'')+'">'+esc(v)+'</b></div>')};
+  add('Ligada há',dur(S.ligada_ha_s));
+  add('Nome na rede',S.nome_rede);
+  add('Local (cadastrado na impressora)',S.local_snmp);
+  if(R){add('Link de rede',R.mbps+' Mb/s',R.mbps<100?'c1':'');add('Endereço MAC',R.mac);add('Erros na interface',R.erros,R.erros>0?'c1':'')}
+  add('Memória (RAM)',S.ram_mb?(S.ram_mb>=1024?(S.ram_mb/1024)+' GB':S.ram_mb+' MB'):null);
+  add('Resolução',S.resolucao_dpi?S.resolucao_dpi+' dpi':null);
+  add('Páginas desde que ligou',S.paginas_desde_ligar!=null?nf(S.paginas_desde_ligar):null);
+  add('Alertas críticos (total)',S.alertas_criticos_total!=null?nf(S.alertas_criticos_total):null);
+  add('Alertas (total)',S.alertas_total!=null?nf(S.alertas_total):null);
+  add('Erros acumulados',S.erros_acumulados!=null?nf(S.erros_acumulados):null);
+  add('Linguagens de impressão',(S.linguagens||[]).join(', '));
+  return L.length?'<div class="dsec">Rede e sistema</div><div class="kv">'+L.join('')+'</div>':'';
+}
+// Criticidade (do mais para o menos grave): crítico 3 > atenção 2 > sem resposta 1 > normal 0. Os cards aparecem nessa ordem (depois por nome).
+const rk=i=>!i.online?1:pior(i)===2?3:pior(i)===1?2:0;
+// Brother: dados da MIB privada (contadores, cobertura, atolamentos por local, trocas, vida das peças em páginas). Só leitura; o número de série não é lido.
+function brotherInfo(i){
+  const B=i.brother;if(!B)return'';
+  const C=B.contadores||{},A=B.atolamentos,T=B.trocas||{},PG=B.pecas_paginas||{},PP=B.pecas_pct||{},L=[];
+  const add=(k,v)=>{if(v!=null&&v!=='')L.push('<div><span>'+k+'</span><br><b>'+esc(v)+'</b></div>')};
+  const n=v=>v==null?null:nf(v),pc=v=>v==null?null:String(v).replace('.',',')+' %';
+  add('Páginas (total)',n(C.paginas));add('Preto e branco',n(C.pb));add('Coloridas',n(C.colorido));add('Duplex (2 faces)',n(C.duplex));
+  add('Cobertura média',pc(B.cobertura_pct));add('Contagem do tambor',n(B.contagem_tambor));
+  if(A){add('Atolamentos (total)',n(A.total)+(C.paginas?' · '+(A.total*1000/C.paginas).toFixed(1).replace('.',',')+' por mil páginas':''));
+    const loc=[['bandeja1','Bandeja 1'],['interno','Interno'],['traseiro','Traseiro'],['duplex','Duplex'],['adf','ADF']].filter(([k])=>A[k]!=null).map(([k,r])=>r+' '+nf(A[k]));
+    if(A.outros)loc.push('Outros '+nf(A.outros));if(loc.length)add('Atolamentos por local',loc.join(' · '))}
+  const tn=[['toner_K','Preto'],['toner_C','Ciano'],['toner_M','Magenta'],['toner_Y','Amarelo']].filter(([k])=>T[k]!=null).map(([k,r])=>r+' '+nf(T[k]));
+  if(tn.length)add('Trocas de toner',tn.join(' · '));
+  const pe=[['tambor','Tambor'],['correia','Correia'],['fusor','Fusor'],['laser','Laser']].filter(([k])=>T[k]!=null).map(([k,r])=>r+' '+nf(T[k]));
+  if(pe.length)add('Trocas de peças',pe.join(' · '));
+  const rest=[['tambor','Tambor'],['correia','Correia'],['fusor','Fusor'],['laser','Laser'],['bandeja1','Kit bandeja 1'],['bandeja_mp','Kit multiuso']].filter(([k])=>PG[k]!=null).map(([k,r])=>r+' '+nf(PG[k])+(PP[k]!=null?' ('+PP[k]+'%)':''));
+  if(rest.length)add('Páginas restantes das peças',rest.join(' · '));
+  return L.length?'<div class="dsec">Brother: contadores, atolamentos e trocas</div><div class="kv">'+L.join('')+'</div>':'';
+}
+const sitDe=i=>!i.online?'off':['ok','atencao','critica'][pior(i)];
+const cmp=(a,b)=>rk(b)-rk(a)||a.nome.localeCompare(b.nome);
+let TAG_OPCOES='';
+function atualizarTagFiltro(L){
+  const mapa=new Map();
+  L.forEach(i=>tagsCustom(i).forEach(t=>{const k=t.toLowerCase();if(!mapa.has(k))mapa.set(k,t)}));
+  const tags=[...mapa.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const sig=tags.join('\u0000');
+  if(sig!==TAG_OPCOES){
+    TAG_OPCOES=sig;
+    $('#fTag').innerHTML='<option value="">todas</option>'+tags.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  }
+  if(TAG_FILTRO){
+    const achado=tags.find(t=>t.toLowerCase()===TAG_FILTRO.toLowerCase());
+    TAG_FILTRO=achado||'';
+  }
+  $('#fTag').value=TAG_FILTRO;
+  $('#fTagBox').classList.toggle('oculto',!tags.length);
+}
+function filtrar(L,ignora){
+  const q=$('#fBusca').value.trim().toLowerCase(),fx=faixas($('#fFaixa').value),vf=fx.filter(Boolean);
+  $('#fFaixa').style.borderColor=fx.length&&fx.some(x=>!x)?'var(--bad)':'';
+  return L.filter(i=>{
+    const tipo=tipoDe(i),tipoTxt=tipo==='cor'?'Colorida cor':tipo==='pb'?'Preto e branco P&B pb':'';
+    if(q&&!`${i.nome} ${i.local||''} ${i.modelo||''} ${i.ip} ${tagsCustom(i).join(' ')} ${tipoTxt}`.toLowerCase().includes(q))return false;
+    if(vf.length){const n=ipn(i.ip);if(!vf.some(([a,b])=>n>=a&&n<=b))return false}
+    if(ignora!=='sit'&&SIT!=='todas'&&sitDe(i)!==SIT)return false;
+    if(ignora!=='tipo'&&TIPO_FILTRO!=='todas'&&tipo!==TIPO_FILTRO)return false;
+    if(ignora!=='tag'&&TAG_FILTRO&&!tagsCustom(i).some(t=>t.toLowerCase()===TAG_FILTRO.toLowerCase()))return false;
+    return true;
+  });
+}
+function atualizarBotaoExpandir(L){
+  const F=L?filtrar(L):(ULT?filtrar(ULT.impressoras):[]),alvos=F.filter(i=>i.online),b=$('#btnExpandir');
+  const todos=alvos.length>0&&alvos.every(i=>ABERTOS.has(i.id));
+  b.disabled=!alvos.length;
+  b.textContent=todos?'Recolher todos':'Expandir todos';
+  b.setAttribute('aria-pressed',todos?'true':'false');
+}
+function atualizarAlinhamentoGrid(){
+  const g=$('#grid');
+  if(g)g.classList.toggle('tem-aberto',!!g.querySelector('details.det[open]'));
+}
+// ---------- modo quiosque (TV/monitor) ----------
+function ajustarEscalaQuiosque(){
+  const wrap=document.querySelector('.wrap');
+  const podeZoom=typeof CSS!=='undefined'&&CSS.supports&&CSS.supports('zoom','2');
+  const qs=podeZoom?Math.max(1,Math.min(2.5,Math.min(innerWidth/1920,innerHeight/1080))):1;
+  document.documentElement.style.setProperty('--qs',qs.toFixed(3));
+  wrap.style.width=(innerWidth/qs).toFixed(2)+'px';
+  wrap.style.height=(innerHeight/qs).toFixed(2)+'px';
+  return qs;
+}
+function medirQuiosque(total){
+  const g=$('#grid');if(!g)return{cols:1,rows:1,cardH:QMINH};
+  const cs=getComputedStyle(g),gap=parseFloat(cs.columnGap)||10;
+  const px=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),py=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+  const W=Math.max(1,g.clientWidth-px),H=Math.max(1,g.clientHeight-py);
+  const maxCols=Math.max(1,Math.floor((W+gap)/(QMINW+gap)));
+  const maxRows=Math.max(1,Math.floor((H+gap)/(QMINH+gap)));
+  let cols=maxCols,rows=maxRows,cardH=(H-gap*(maxRows-1))/maxRows;
+  const n=Math.max(0,Number(total)||0);
+  if(n>0&&n<=maxCols*maxRows){
+    rows=Math.max(1,Math.ceil(n/maxCols));
+    cols=Math.max(1,Math.min(maxCols,Math.ceil(n/rows)));
+    cardH=Math.min(QMAXH,(H-gap*(rows-1))/rows);
+  }
+  g.style.setProperty('--qcols',cols);
+  g.style.setProperty('--qcard-h',Math.max(120,cardH).toFixed(1)+'px');
+  g.style.setProperty('--qgap',gap+'px');
+  return{cols,rows,cardH};
+}
+function qCard(i){
+  const n=pior(i),cls=!i.online?'so':n===2?'s2':n===1?'s1':'s0';
+  const local=i.local&&i.local!=='a definir'?i.local+' · ':'';
+  const sub=`${local}${i.modelo||''} · ${i.ip}`;
+  let h=`<div class="card qc ${cls}"><div class="qc-top"><div class="qc-nome" title="${esc(i.nome)}">${esc(i.nome)}</div><span class="badge ${i.online?'b'+n:'bo'}">${i.online?TX[n]:'sem resposta'}</span></div><div class="qc-sub" title="${esc(sub)}">${esc(sub)}</div>`;
+  const tipo=tipoDe(i),tags=tagsCustom(i),tg=[];
+  if(tipo)tg.push(`<span class="tag tipo">${TIPO_LBL[tipo]}</span>`);
+  tags.slice(0,2).forEach(t=>tg.push(`<span class="tag">${esc(t)}</span>`));
+  if(tags.length>2)tg.push(`<span class="q-mais-tag">+${tags.length-2}</span>`);
+  h+=`<div class="qc-tags">${tg.join('')}</div>`;
+  if(!i.online){
+    h+='<div class="qc-toners vazio-t"><span>Sem leitura SNMP</span></div>';
+  }else{
+    const ign=(i.ignorar_suprimentos||[]).map(x=>String(x).toLowerCase());
+    const sup=(i.suprimentos||[]).filter(x=>!ign.includes(String(x.nome).toLowerCase()));
+    const km=sup.filter(x=>'KCMY'.includes(x.cor));
+    if(km.length){
+      h+='<div class="qc-toners">'+km.map(x=>{
+        const nome=(COR[x.cor]||[x.cor])[0],cor=(COR[x.cor]||[0,'var(--az)'])[1],p=x.nivel_pct;
+        if(!(p>=0))return `<div class="qc-t sem" title="${esc(nome)}: não informado"><div class="qc-tv">—</div><div class="qc-tb"></div><div class="qc-tl">${esc(x.cor)}</div></div>`;
+        return `<div class="qc-t" title="${esc(nome)}: ${p}%"><div class="qc-tv ${p<=10?'c2':p<=15?'c1':''}">${p}%</div><div class="qc-tb"><i style="height:${Math.max(0,Math.min(100,p))}%;background:${cor}"></i></div><div class="qc-tl">${esc(x.cor)}</div></div>`;
+      }).join('')+'</div>';
+    }else{
+      h+='<div class="qc-toners vazio-t"><span>Sem dados de toner</span></div>';
+    }
+  }
+  if(!i.online){
+    h+=`<div class="qc-aviso n1">Sem resposta por SNMP${i.erro?' ('+esc(i.erro)+')':''}</div>`;
+  }else{
+    const avs=(i.avisos||[]).slice().sort(ordemAviso);
+    if(avs.length){
+      const a=avs[0];
+      h+=`<div class="qc-aviso n${a.nivel}" title="${esc(limpaAviso(a.texto))}">${esc(limpaAviso(a.texto))}${avs.length>1?` <span class="q-mais">+${avs.length-1}</span>`:''}</div>`;
+    }else{
+      h+='<div class="qc-aviso ok">Sem alertas no momento</div>';
+    }
+  }
+  return h+'</div>';
+}
+function desenharQuiosque(L){
+  const m=medirQuiosque(L.length),slots=Math.max(1,m.cols*m.rows);
+  const total=L.length,pgs=Math.max(1,Math.ceil(total/slots));
+  QPAG=Math.min(Math.max(1,QPAG),pgs);
+  const ini=(QPAG-1)*slots,fim=Math.min(total,ini+slots);
+  $('#grid').innerHTML=total?L.slice(ini,fim).map(qCard).join(''):'<div class="vazio" style="grid-column:1/-1">Nenhuma impressora cadastrada.<br>Use o painel normal para cadastrar.</div>';
+  const c=k=>L.filter(i=>sitDe(i)===k).length,n=c('critica'),a=c('atencao'),o=c('off'),ok=c('ok');
+  $('#qCounts').innerHTML=`<span class="q-c q2"><b>${n}</b> ${n===1?'crítica':'críticas'}</span><span class="q-c q1"><b>${a}</b> em atenção</span><span class="q-c qo"><b>${o}</b> sem resposta</span><span class="q-c q0"><b>${ok}</b> ${ok===1?'normal':'normais'}</span>`;
+  $('#qAtualizado').textContent='Última coleta '+ULT.atualizado_em.replace('T',' ').slice(0,16);
+  $('#qPag').textContent=pgs>1?`Página ${QPAG}/${pgs} · ${total} impressoras`:`${total} impressoras`;
+  $('#pagerMon').innerHTML='';$('#pagerMon').classList.add('oculto');
+}
+function iniciarRotacao(){
+  clearInterval(QTIMER);
+  QTIMER=setInterval(()=>{
+    if(!QUIOSQUE||!ULT)return;
+    const m=medirQuiosque(ULT.impressoras.length),slots=Math.max(1,m.cols*m.rows);
+    const pgs=Math.ceil(ULT.impressoras.length/slots);
+    if(pgs<=1)return;
+    QPAG=QPAG>=pgs?1:QPAG+1;
+    desenhar();
+  },Math.max(3,QROT)*1000);
+}
+async function pedirWakeLock(){
+  try{
+    if(QUIOSQUE&&'wakeLock' in navigator&&!QWAKE){
+      QWAKE=await navigator.wakeLock.request('screen');
+      QWAKE.addEventListener('release',()=>{QWAKE=null});
+    }
+  }catch(e){QWAKE=null}
+}
+function soltarWakeLock(){if(QWAKE){try{QWAKE.release()}catch(e){}QWAKE=null}}
+function entrarQuiosque(telaCheia){
+  if(QUIOSQUE)return;
+  QUIOSQUE=true;QPAG=1;
+  QFILTRO={busca:$('#fBusca').value,faixa:$('#fFaixa').value,sit:SIT,tipo:TIPO_FILTRO,tag:TAG_FILTRO,pag:PM.pag,aba:(document.querySelector('.tab.on')||{dataset:{}}).dataset.aba||'monitor'};
+  $('#fBusca').value='';$('#fFaixa').value='';SIT='todas';TIPO_FILTRO='todas';TAG_FILTRO='';$('#fTag').value='';
+  try{fecharEdicao()}catch(e){}
+  try{fecharTroca();fecharItem();fecharMov()}catch(e){}
+  aba('monitor');
+  document.documentElement.classList.add('quiosque');
+  $('#qBar').setAttribute('aria-hidden','false');
+  ajustarEscalaQuiosque();
+  medirQuiosque(ULT?ULT.impressoras.length:0);
+  desenhar();iniciarRotacao();pedirWakeLock();
+  if(telaCheia&&document.documentElement.requestFullscreen){
+    QFS=true;
+    document.documentElement.requestFullscreen().then(()=>{
+      if(!QUIOSQUE){QFS=false;if(document.exitFullscreen)document.exitFullscreen().catch(()=>{})}
+    }).catch(()=>{QFS=false});
+  }
+  try{history.replaceState(null,'',location.pathname+'?quiosque=1'+(QROT!==20?'&rotacao='+QROT:''))}catch(e){}
+}
+function sairQuiosque(){
+  if(!QUIOSQUE)return;
+  QUIOSQUE=false;QFS=false;QROT=20;
+  clearInterval(QTIMER);QTIMER=null;
+  clearTimeout(QRESZ);QRESZ=null;
+  soltarWakeLock();
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+  document.documentElement.classList.remove('quiosque');
+  const wrap=document.querySelector('.wrap');
+  wrap.style.width='';wrap.style.height='';
+  document.documentElement.style.removeProperty('--qs');
+  $('#qBar').setAttribute('aria-hidden','true');
+  const f=QFILTRO||{};
+  $('#fBusca').value=f.busca||'';$('#fFaixa').value=f.faixa||'';SIT=f.sit||'todas';TIPO_FILTRO=f.tipo||'todas';TAG_FILTRO=f.tag||'';
+  $('#fTag').value=TAG_FILTRO;PM.pag=f.pag||1;
+  QFILTRO=null;
+  guarda('f',[$('#fBusca').value,$('#fFaixa').value]);
+  aba(f.aba||'monitor');
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  desenhar();
+}
+$('#btnQ').onclick=()=>entrarQuiosque(true);
+$('#qSair').onclick=()=>sairQuiosque();
+document.addEventListener('keydown',e=>{if(QUIOSQUE&&e.key==='Escape'){e.preventDefault();sairQuiosque()}});
+document.addEventListener('fullscreenchange',()=>{if(QUIOSQUE&&QFS&&!document.fullscreenElement)sairQuiosque()});
+document.addEventListener('visibilitychange',()=>{if(QUIOSQUE&&document.visibilityState==='visible'&&!QWAKE)pedirWakeLock()});
+addEventListener('resize',()=>{if(!QUIOSQUE)return;clearTimeout(QRESZ);QRESZ=setTimeout(()=>{if(!QUIOSQUE)return;ajustarEscalaQuiosque();medirQuiosque(ULT?ULT.impressoras.length:0);desenhar()},120)});
+function desenhar(){
+  if(!ULT)return;
+  const L=ULT.impressoras.slice().sort(cmp);
+  atualizarTagFiltro(L);
+  if(QUIOSQUE){desenharQuiosque(L);return}
+  // contadores de situação: respeitam busca, faixa, tipo e marcação (não a própria situação)
+  const baseSit=filtrar(L,'sit');
+  const c=k=>baseSit.filter(i=>sitDe(i)===k).length;
+  const cx=(k,rot,n,cls)=>`<button class="cont${SIT===k?' on':''}" data-sit="${k}"><b class="${cls||''}">${n}</b><span>${rot}</span></button>`;
+  $('#resumo').innerHTML=cx('todas','impressoras',baseSit.length)+cx('critica','críticas',c('critica'),'c2')+cx('atencao','em atenção',c('atencao'),'c1')+cx('off','sem resposta',c('off'))+cx('ok','normais',c('ok'),'c0');
+  document.querySelectorAll('#resumo [data-sit]').forEach(b=>b.onclick=()=>{SIT=b.dataset.sit;PM.pag=1;desenhar()});
+  // botões de tipo: respeitam os demais filtros (não o próprio tipo)
+  const baseTipo=filtrar(L,'tipo');
+  const tc=k=>baseTipo.filter(i=>tipoDe(i)===k).length;
+  const tx=(k,rot,n)=>`<button type="button" class="${TIPO_FILTRO===k?'on':''}" data-tipo="${k}" aria-pressed="${TIPO_FILTRO===k}">${rot} <b>${n}</b></button>`;
+  $('#fTipo').innerHTML=tx('todas','Todas',baseTipo.length)+tx('cor','Coloridas',tc('cor'))+tx('pb','Preto e branco',tc('pb'));
+  document.querySelectorAll('#fTipo [data-tipo]').forEach(b=>b.onclick=()=>{TIPO_FILTRO=b.dataset.tipo;PM.pag=1;desenhar()});
+  const F=filtrar(L),[ini,fim]=pager($('#pagerMon'),PM,F.length,desenhar);
+  $('#grid').innerHTML=F.length?F.slice(ini,fim).map(card).join(''):`<div class="vazio" style="grid-column:1/-1">Nenhuma impressora neste filtro.<br>Para achar mais, use <b>Buscar por faixa de IP</b> ou <b>Cadastrar por IP</b>.</div>`;
+  document.querySelectorAll('#grid details.det').forEach(d=>{d.ontoggle=()=>{const id=d.dataset.det;if(d.open)ABERTOS.add(id);else ABERTOS.delete(id);atualizarAlinhamentoGrid();atualizarBotaoExpandir()}});
+  atualizarAlinhamentoGrid();
+  atualizarBotaoExpandir(L);
+  $('#pagerMon').classList.toggle('oculto',!F.length);
+  $('#sub').textContent=`${L.length} impressoras cadastradas · última coleta ${ULT.atualizado_em.replace('T',' ')} · SNMP somente leitura · atualiza a cada 15 s`;
+  desenharImpressoras();
+}
+
+// ---------- lista de impressoras (somente leitura) ----------
+const impModelo=i=>i.modelo||'';
+const impLocal=i=>i.local||'';
+const impPaginas=i=>{const p=(i.contadores||{}).paginas;return p==null||p>=100000000?null:p};
+const impToners=i=>(i.suprimentos||[]).filter(s=>'KCMY'.includes(s.cor));
+function impData(iso){
+  const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  return m?`${m[3]}/${m[2]} ${m[4]}:${m[5]}`:'—';
+}
+function impMenorToner(itens){
+  let menor=null;
+  itens.forEach(i=>impToners(i).forEach(s=>{
+    if(!(s.nivel_pct>=0))return;
+    if(!menor||s.nivel_pct<menor.p)menor={cor:s.cor,p:s.nivel_pct};
+  }));
+  return menor;
+}
+function impValor(i,campo){
+  switch(campo){
+    case 'nome':return i.nome||'';
+    case 'local':return impLocal(i);
+    case 'modelo':return impModelo(i);
+    case 'ip':return ipn(i.ip);
+    case 'tipo':return tipoDe(i)||'';
+    case 'sit':return rk(i);
+    case 'toner':{const m=impMenorToner([i]);return m?m.p:null}
+    case 'paginas':return impPaginas(i);
+    case 'coleta':return i.coletado_em||'';
+  }
+  return '';
+}
+function impComparar(a,b,campo,dir){
+  const va=impValor(a,campo),vb=impValor(b,campo);
+  const fa=va==null||va==='',fb=vb==null||vb==='';
+  if(fa||fb)return fa&&fb?0:fa?1:-1; // valores ausentes ficam sempre no fim
+  let c;
+  if(typeof va==='number'&&typeof vb==='number')c=va-vb;
+  else c=String(va).localeCompare(String(vb),'pt-BR',{numeric:true,sensitivity:'base'});
+  if(c===0&&campo!=='nome')return String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR',{numeric:true,sensitivity:'base'});
+  return c*dir;
+}
+function impFiltradas(ignora){
+  const L=(ULT&&ULT.impressoras)||[];
+  const q=($('#impBusca').value||'').trim().toLowerCase();
+  return L.filter(i=>{
+    const tipo=tipoDe(i);
+    if(q&&!`${i.nome||''} ${impLocal(i)} ${impModelo(i)} ${i.ip||''} ${tagsCustom(i).join(' ')} ${TIPO_LBL[tipo]||''}`.toLowerCase().includes(q))return false;
+    if(ignora!=='tipo'&&IMP_F.tipo!=='todas'&&tipo!==IMP_F.tipo)return false;
+    if(ignora!=='sit'&&IMP_F.sit!=='todas'&&sitDe(i)!==IMP_F.sit)return false;
+    if(IMP_F.modelo==='__sem__'){if(impModelo(i))return false}
+    else if(IMP_F.modelo&&impModelo(i)!==IMP_F.modelo)return false;
+    if(IMP_F.local&&impLocal(i)!==IMP_F.local)return false;
+    return true;
+  });
+}
+function impAtualizarOpcoes(L){
+  const modelos=[...new Set(L.map(impModelo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true,sensitivity:'base'}));
+  const locais=[...new Set(L.map(impLocal).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true,sensitivity:'base'}));
+  const temSem=L.some(i=>!impModelo(i));
+  const sig=JSON.stringify([modelos,locais,temSem]);
+  if(sig!==IMP_OPCOES_SIG){
+    IMP_OPCOES_SIG=sig;
+    $('#impModelo').innerHTML='<option value="">Todos os modelos</option>'+modelos.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')+(temSem?'<option value="__sem__">Sem modelo informado</option>':'');
+    $('#impLocal').innerHTML='<option value="">Todos os locais</option>'+locais.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');
+  }
+  if(IMP_F.modelo==='__sem__'){if(!temSem)IMP_F.modelo=''}
+  else if(IMP_F.modelo&&!modelos.includes(IMP_F.modelo))IMP_F.modelo='';
+  if(IMP_F.local&&!locais.includes(IMP_F.local))IMP_F.local='';
+  $('#impModelo').value=IMP_F.modelo;
+  $('#impLocal').value=IMP_F.local;
+}
+function impResumo(L){
+  const total=L.length,cor=L.filter(i=>tipoDe(i)==='cor').length,pb=L.filter(i=>tipoDe(i)==='pb').length,off=L.filter(i=>!i.online).length,mods=new Set(L.map(impModelo).filter(Boolean)).size;
+  const c=(n,rot)=>`<div class="cont est"><b>${n}</b><span>${rot}</span></div>`;
+  $('#impResumo').innerHTML=c(total,'impressoras cadastradas')+c(cor,'coloridas')+c(pb,'preto e branco')+c(off,'sem resposta')+c(mods,'modelos distintos');
+}
+function impTipos(base){
+  const tc=k=>base.filter(i=>tipoDe(i)===k).length;
+  const b=(k,rot,n)=>`<button type="button" class="${IMP_F.tipo===k?'on':''}" data-tipo="${k}" aria-pressed="${IMP_F.tipo===k}">${rot} <b>${n}</b></button>`;
+  $('#impTipo').innerHTML=b('todas','Todas',base.length)+b('cor','Coloridas',tc('cor'))+b('pb','Preto e branco',tc('pb'));
+}
+function impCabecalho(){
+  const th=(c,r,num)=>{
+    const ativo=IMP_ORD.campo===c;
+    return `<th${ativo?` aria-sort="${IMP_ORD.dir>0?'ascending':'descending'}"`:' aria-sort="none"'}${num?' class="imp-num"':''}><button type="button" class="imp-ord" data-ord="${c}">${r} <span class="imp-seta">${ativo?(IMP_ORD.dir>0?'▲':'▼'):''}</span></button></th>`;
+  };
+  $('#impTh').innerHTML=th('nome','Nome')+th('local','Local')+th('modelo','Modelo')+th('ip','IP')+th('tipo','Tipo')+th('sit','Situação')+th('toner','Toners')+th('paginas','Páginas',true)+th('coleta','Última coleta');
+}
+function impLinha(i){
+  const n=pior(i),sit=i.online?TX[n]:'sem resposta',bcls=i.online?'b'+n:'bo',tipo=tipoDe(i);
+  const tons=['K','C','M','Y'].map(c=>{
+    const s=impToners(i).find(x=>x.cor===c),nome=(COR[c]||[c])[0],cor=(COR[c]||[0,'var(--mut)'])[1];
+    if(!s||!(s.nivel_pct>=0))return `<span class="imp-t sem" title="${esc(nome)}: não informado"><i style="background:${cor}"></i>${c} —</span>`;
+    return `<span class="imp-t" title="${esc(nome)}: ${s.nivel_pct}%"><i style="background:${cor}"></i>${c} <b>${s.nivel_pct}%</b></span>`;
+  }).join('');
+  const pg=impPaginas(i);
+  return `<tr>
+    <td><span class="imp-nome" title="${esc(i.nome||'')}">${esc(i.nome||'—')}</span></td>
+    <td><span class="imp-local" title="${esc(impLocal(i))}">${esc(impLocal(i)||'—')}</span></td>
+    <td><span class="imp-modelo" title="${esc(impModelo(i)||'modelo não informado')}">${esc(impModelo(i)||'—')}</span></td>
+    <td>${esc(i.ip||'—')}</td>
+    <td>${tipo?esc(TIPO_LBL[tipo]):'<span class="mut">—</span>'}</td>
+    <td><span class="badge ${bcls}">${esc(sit)}</span></td>
+    <td><div class="imp-toners">${tons}</div></td>
+    <td class="imp-num">${pg==null?'—':nf(pg)}</td>
+    <td title="última tentativa de coleta">${esc(impData(i.coletado_em))}</td>
+  </tr>`;
+}
+function impGrupos(L){
+  const m=new Map();
+  L.forEach(i=>{const k=impModelo(i);if(!m.has(k))m.set(k,{modelo:k,itens:[]});m.get(k).itens.push(i)});
+  return [...m.values()].sort((a,b)=>b.itens.length-a.itens.length||(a.modelo||'zzz').localeCompare(b.modelo||'zzz','pt-BR',{numeric:true,sensitivity:'base'}));
+}
+function impLinhaModelo(g){
+  const cor=g.itens.filter(i=>tipoDe(i)==='cor').length,pb=g.itens.filter(i=>tipoDe(i)==='pb').length,off=g.itens.filter(i=>!i.online).length;
+  const tipo=[cor?`${cor} colorida${cor===1?'':'s'}`:'',pb?`${pb} P&B`:''].filter(Boolean).join(' · ')||'—';
+  const m=impMenorToner(g.itens);
+  const menor=m?`<span class="imp-t"><i style="background:${(COR[m.cor]||[0,'var(--mut)'])[1]}"></i>${esc((COR[m.cor]||[m.cor])[0])} <b>${m.p}%</b></span>`:'<span class="mut">—</span>';
+  const pgs=g.itens.map(impPaginas).filter(v=>v!=null);
+  const total=pgs.length?nf(pgs.reduce((a,b)=>a+b,0)):'—';
+  const nomes=g.itens.map(i=>i.nome).sort((a,b)=>String(a||'').localeCompare(String(b||''),'pt-BR',{numeric:true,sensitivity:'base'}));
+  const txt=nomes.join(', ');
+  return `<tr>
+    <td class="imp-wrap"><span class="imp-grupo">${esc(g.modelo||'Modelo não informado')}</span></td>
+    <td class="imp-wrap"><b>${g.itens.length}</b><span class="imp-nomes" title="${esc(txt)}">${esc(txt)}</span></td>
+    <td>${esc(tipo)}</td>
+    <td>${off}</td>
+    <td>${menor}</td>
+    <td class="imp-num">${total}</td>
+  </tr>`;
+}
+function impAplicarVista(){
+  document.querySelectorAll('#impVista button').forEach(b=>b.classList.toggle('on',b.dataset.vista===IMP_VISTA));
+  $('#impTabelaWrap').classList.toggle('oculto',IMP_VISTA!=='impressora');
+  $('#impModeloTabelaWrap').classList.toggle('oculto',IMP_VISTA!=='modelo');
+}
+function desenharImpressoras(){
+  if(!$('#impTb'))return;
+  impCabecalho();impAplicarVista();
+  if(!ULT){
+    $('#impResumo').innerHTML='';
+    $('#impTb').innerHTML='<tr><td colspan="9"><div class="vazio">Carregando impressoras…</div></td></tr>';
+    $('#impModeloTb').innerHTML='<tr><td colspan="6"><div class="vazio">Carregando impressoras…</div></td></tr>';
+    return;
+  }
+  const L=ULT.impressoras||[];
+  impResumo(L);impAtualizarOpcoes(L);impTipos(impFiltradas('tipo'));
+  if(IMP_VISTA==='modelo'){
+    $('#pagerImp').classList.add('oculto');
+    const grupos=impGrupos(impFiltradas());
+    $('#impModeloTb').innerHTML=grupos.length?grupos.map(impLinhaModelo).join(''):`<tr><td colspan="6"><div class="vazio">${L.length?'Nenhum modelo neste filtro.':'Nenhuma impressora cadastrada.'}</div></td></tr>`;
+    return;
+  }
+  const F=impFiltradas().sort((a,b)=>impComparar(a,b,IMP_ORD.campo,IMP_ORD.dir));
+  const [ini,fim]=pager($('#pagerImp'),IMP,F.length,desenharImpressoras,[12,24,48,96]);
+  $('#impTb').innerHTML=F.length?F.slice(ini,fim).map(impLinha).join(''):`<tr><td colspan="9"><div class="vazio">${L.length?'Nenhuma impressora neste filtro.':'Nenhuma impressora cadastrada.<br>Use <b>Cadastrar por IP</b> para começar.'}</div></td></tr>`;
+  $('#pagerImp').classList.toggle('oculto',!F.length);
+}
+$('#impBusca').oninput=()=>{IMP.pag=1;desenharImpressoras()};
+$('#impSit').onchange=e=>{IMP_F.sit=e.target.value;IMP.pag=1;desenharImpressoras()};
+$('#impModelo').onchange=e=>{IMP_F.modelo=e.target.value;IMP.pag=1;desenharImpressoras()};
+$('#impLocal').onchange=e=>{IMP_F.local=e.target.value;IMP.pag=1;desenharImpressoras()};
+$('#impLimpar').onclick=()=>{
+  $('#impBusca').value='';IMP_F.tipo='todas';IMP_F.sit='todas';IMP_F.modelo='';IMP_F.local='';
+  $('#impSit').value='todas';$('#impModelo').value='';$('#impLocal').value='';IMP.pag=1;desenharImpressoras();
+};
+$('#impTipo').onclick=e=>{const b=e.target.closest('[data-tipo]');if(!b)return;IMP_F.tipo=b.dataset.tipo;IMP.pag=1;desenharImpressoras()};
+$('#impVista').onclick=e=>{const b=e.target.closest('[data-vista]');if(!b)return;IMP_VISTA=b.dataset.vista==='modelo'?'modelo':'impressora';guarda('impVista',IMP_VISTA);desenharImpressoras()};
+$('#impTabelaWrap').onclick=e=>{
+  const b=e.target.closest('[data-ord]');if(!b)return;
+  const c=b.dataset.ord;
+  if(IMP_ORD.campo===c)IMP_ORD.dir=IMP_ORD.dir>0?-1:1;
+  else IMP_ORD={campo:c,dir:IMP_DIR[c]||1};
+  IMP.pag=1;guarda('impOrd',IMP_ORD);desenharImpressoras();
+};
+async function atualizar(){
+  try{ULT=await (await fetch('dados/estado.json?'+Date.now())).json();desenhar()}
+  catch(e){
+    if(QUIOSQUE)$('#qAtualizado').textContent='Sem dados — monitor.py está rodando?';
+    else $('#sub').textContent='Sem dados (o monitor.py está rodando?)';
+  }
+}
+['#fBusca','#fFaixa'].forEach(s=>$(s).oninput=()=>{PM.pag=1;guarda('f',[$('#fBusca').value,$('#fFaixa').value]);desenhar()});
+$('#fTag').onchange=e=>{TAG_FILTRO=e.target.value;PM.pag=1;desenhar()};
+$('#limpar').onclick=()=>{$('#fBusca').value=$('#fFaixa').value='';SIT='todas';TIPO_FILTRO='todas';TAG_FILTRO='';PM.pag=1;guarda('f',['','']);desenhar()};
+$('#btnExpandir').onclick=()=>{
+  if(!ULT)return;
+  const alvos=filtrar(ULT.impressoras).filter(i=>i.online);
+  if(!alvos.length)return;
+  const todos=alvos.every(i=>ABERTOS.has(i.id));
+  alvos.forEach(i=>{if(todos)ABERTOS.delete(i.id);else ABERTOS.add(i.id)});
+  desenhar();
+};
+{const f=guarda('f');if(f){$('#fBusca').value=f[0]||'';$('#fFaixa').value=f[1]||''}}
+const dlgEditar=$('#dlgEditar');
+let EDITANDO=null,DTIPO='auto';
+function tagsDoCampo(txt){
+  const out=[],vistos=new Set();
+  for(const bruto of String(txt||'').split(',')){
+    const t=bruto.trim().replace(/\s+/g,' ').slice(0,24);
+    if(!t)continue;
+    const k=t.toLowerCase();
+    if(vistos.has(k))continue;
+    vistos.add(k);out.push(t);
+  }
+  return out;
+}
+function atualizarTipoModal(){
+  if(!EDITANDO)return;
+  const det=tipoDetectado(EDITANDO);
+  $('#dDetectado').textContent=DTIPO==='auto'
+    ?(det?'Detectado automaticamente: '+TIPO_LBL[det]+'.':'Tipo não identificado automaticamente; escolha Colorida ou Preto e branco.')
+    :'Tipo definido manualmente'+(det?' (detecção automática: '+TIPO_LBL[det]+')':'')+'.';
+  document.querySelectorAll('#dTipo [data-tipo]').forEach(b=>{const on=b.dataset.tipo===DTIPO;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+}
+function abrirEdicao(i){
+  EDITANDO=i;
+  $('#dTitulo').textContent='Editar — '+i.nome;
+  $('#dNome').value=i.nome||'';
+  $('#dLocal').value=i.local&&i.local!=='a definir'?i.local:'';
+  DTIPO=tipoManual(i)||'auto';
+  $('#dTags').value=tagsCustom(i).join(', ');
+  msg($('#dMsg'),'');
+  atualizarTipoModal();
+  if(dlgEditar.showModal)dlgEditar.showModal();else dlgEditar.setAttribute('open','');
+  $('#dNome').focus();
+}
+function fecharEdicao(){if(dlgEditar.close)dlgEditar.close();else dlgEditar.removeAttribute('open');}
+document.querySelectorAll('#dTipo [data-tipo]').forEach(b=>b.onclick=()=>{DTIPO=b.dataset.tipo;atualizarTipoModal()});
+$('#dFechar').onclick=fecharEdicao;$('#dCancelar').onclick=fecharEdicao;
+dlgEditar.onclose=()=>{EDITANDO=null};
+$('#formEditar').onsubmit=async e=>{
+  e.preventDefault();
+  if(!EDITANDO)return;
+  const alvo=EDITANDO,nome=$('#dNome').value.trim(),local=$('#dLocal').value.trim(),tags=tagsDoCampo($('#dTags').value);
+  if(tags.length>8)return msg($('#dMsg'),'Use no máximo 8 marcações.','erro');
+  $('#dSalvar').disabled=true;
+  const r=await api('/api/editar',{id:alvo.id,nome,local,tipo_impressao:DTIPO==='auto'?'':DTIPO,tags});
+  $('#dSalvar').disabled=false;
+  if(r.erro)return msg($('#dMsg'),esc(r.erro),'erro');
+  const i=ULT&&ULT.impressoras.find(x=>x.id===alvo.id);
+  if(i){
+    i.nome=r.nome??nome;i.local=r.local??(local||'a definir');
+    i.tipo_impressao=r.tipo_impressao||null;i.tags=r.tags||[];
+  }
+  fecharEdicao();desenhar();
+};
+$('#grid').onclick=async e=>{
+  const ed=e.target.closest('[data-ed]'),rm=e.target.closest('[data-rm]');
+  const i=ULT&&ULT.impressoras.find(x=>x.id===(ed||rm||{dataset:{}}).dataset[ed?'ed':'rm']);if(!i)return;
+  if(ed)return abrirEdicao(i);
+  if(confirm(`Remover "${i.nome}" (${i.ip}) do monitor?\nO histórico já gravado é mantido.`)){const r=await api('/api/remover',{id:i.id});if(r.ok){ULT.impressoras=ULT.impressoras.filter(x=>x.id!==i.id);desenhar()}}
+};
+
+// ---------- API ----------
+async function api(rota,corpo){
+  try{const r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});const d=await r.json();d.status=r.status;if(!r.ok&&!d.erro)d.erro='erro '+r.status;return d}
+  catch(e){return{erro:'Sem conexão com o monitor.py (a página foi aberta direto do arquivo? Abra por http://localhost:8110).'}}
+}
+const msg=(el,t,k)=>el.innerHTML=t?`<div class="msg ${k||''}">${t}</div>`:'';
+
+// ---------- buscar por faixa ----------
+let ACH=[],SEL=new Set(),EDIT={},pollT=null;
+$('#mFaixa').value=guarda('mfaixa')||'';
+$('#mIr').onclick=async()=>{
+  const f=$('#mFaixa').value.trim();if(!f)return msg($('#mMsg'),'Informe a faixa de IPs.','erro');
+  guarda('mfaixa',f);msg($('#mMsg'),'');
+  const r=await api('/api/varrer',{faixa:f,comunidade:$('#mCom').value});
+  if(r.erro)return msg($('#mMsg'),esc(r.erro),'erro');
+  $('#mRes').classList.add('oculto');ACH=[];SEL.clear();EDIT={};PP.pag=1;acompanhar();
+};
+function acompanhar(){
+  clearInterval(pollT);$('#mProg').classList.remove('oculto');$('#mIr').disabled=true;
+  const passo=async()=>{
+    let d;try{d=await (await fetch('/api/varredura?'+Date.now())).json()}catch(e){return}
+    const p=d.total?Math.round(100*d.feitos/d.total):0;$('#mProgI').style.width=p+'%';
+    $('#mProgT').textContent=`${d.feitos||0} de ${d.total||0} endereços consultados · ${(d.achados||[]).length} impressora(s) encontrada(s)`;
+    ACH=d.achados||[];
+    if(!d.rodando){clearInterval(pollT);$('#mIr').disabled=false;$('#mProg').classList.add('oculto');
+      if(d.erro)return msg($('#mMsg'),esc(d.erro),'erro');
+      msg($('#mMsg'),`Varredura concluída: ${ACH.length} impressora(s) e ${d.outros||0} outro(s) equipamento(s) com SNMP.`,ACH.length?'ok':'');
+      ACH.forEach(r=>{if(!r.cadastrada)SEL.add(r.ip)});}
+    desenharAch();
+  };
+  pollT=setInterval(passo,1000);passo();
+}
+function desenharAch(){
+  $('#mRes').classList.toggle('oculto',!ACH.length);if(!ACH.length)return;
+  const novas=ACH.filter(r=>!r.cadastrada).length;
+  $('#mResT').textContent=`${ACH.length} impressora(s) · ${novas} nova(s)`;
+  const[ini,fim]=pager($('#pagerMap'),PP,ACH.length,desenharAch,[10,25,50]);
+  $('#mTb').innerHTML=ACH.slice(ini,fim).map(r=>{const e=EDIT[r.ip]||{};return `<tr class="${r.cadastrada?'ja':''}"><td><input type="checkbox" data-ck="${r.ip}" ${r.cadastrada?'disabled':''} ${SEL.has(r.ip)?'checked':''}></td><td>${esc(r.ip)}</td><td>${esc(r.equipamento)}</td><td>${r.cadastrada?'—':`<input type="text" data-n="${r.ip}" value="${esc(e.nome??r.equipamento)}" maxlength="80">`}</td><td>${r.cadastrada?'—':`<input type="text" data-l="${r.ip}" value="${esc(e.local??'')}" placeholder="a definir" maxlength="80">`}</td><td>${r.cadastrada?'já cadastrada':'<b class="c0">nova</b>'}</td></tr>`}).join('');
+  $('#mCad').disabled=!SEL.size;$('#mCad').textContent=SEL.size?`Cadastrar marcadas (${SEL.size})`:'Cadastrar marcadas';
+}
+$('#mTb').oninput=e=>{const t=e.target,ip=t.dataset.n||t.dataset.l;if(ip){(EDIT[ip]=EDIT[ip]||{})[t.dataset.n?'nome':'local']=t.value}};
+$('#mTb').onchange=e=>{const ip=e.target.dataset.ck;if(ip){e.target.checked?SEL.add(ip):SEL.delete(ip);desenharAch()}};
+$('#mTodas').onclick=()=>{ACH.forEach(r=>{if(!r.cadastrada)SEL.add(r.ip)});desenharAch()};
+$('#mNenhuma').onclick=()=>{SEL.clear();desenharAch()};
+$('#mCad').onclick=async()=>{
+  const itens=ACH.filter(r=>SEL.has(r.ip)&&!r.cadastrada).map(r=>({ip:r.ip,nome:(EDIT[r.ip]||{}).nome??r.equipamento,local:(EDIT[r.ip]||{}).local||''}));
+  const r=await api('/api/cadastrar',{itens});if(r.erro)return msg($('#mMsg'),esc(r.erro),'erro');
+  ACH.forEach(x=>{if(SEL.has(x.ip))x.cadastrada=true});SEL.clear();
+  msg($('#mMsg'),`${r.cadastradas} impressora(s) cadastrada(s). Já aparecem na aba Monitor.`,'ok');desenharAch();setTimeout(atualizar,2500);
+};
+fetch('/api/varredura').then(r=>r.json()).then(d=>{if(d.rodando){$('#mFaixa').value=d.faixa||'';acompanhar()}else if((d.achados||[]).length){ACH=d.achados;ACH.forEach(r=>{if(!r.cadastrada)SEL.add(r.ip)});desenharAch()}}).catch(()=>{});
+
+// ---------- cadastrar por IP ----------
+async function cadastrarIp(forcar){
+  const ip=$('#cIp').value.trim();if(!ip)return msg($('#cMsg'),'Informe o endereço IP.','erro');
+  $('#cIr').disabled=true;msg($('#cMsg'),'Consultando a impressora…');
+  const r=await api('/api/cadastrar_ip',{ip,nome:$('#cNome').value,local:$('#cLocal').value,comunidade:$('#cCom').value,forcar});
+  $('#cIr').disabled=false;
+  if(r.erro){msg($('#cMsg'),esc(r.erro)+(r.pode_forcar?' <button id="cForcar">Cadastrar mesmo assim</button>':''),'erro');const b=$('#cForcar');if(b)b.onclick=()=>cadastrarIp(true);return}
+  msg($('#cMsg'),`Cadastrada${r.equipamento?': '+esc(r.equipamento):''} (${esc(ip)}). Já aparece na aba Monitor.`,'ok');
+  $('#cIp').value=$('#cNome').value=$('#cLocal').value='';$('#cIp').focus();setTimeout(atualizar,2500);
+}
+$('#cIr').onclick=()=>cadastrarIp(false);
+['#cIp','#cNome','#cLocal'].forEach(s=>$(s).onkeydown=e=>{if(e.key==='Enter')cadastrarIp(false)});
+$('#mFaixa').onkeydown=e=>{if(e.key==='Enter')$('#mIr').click()};
+
+// ---------- CSV ----------
+$('#csv').onclick=()=>{
+  if(!ULT)return;
+  const g=(i,c)=>{const x=(i.suprimentos||[]).find(s=>s.cor===c);return x&&x.nivel_pct>=0?x.nivel_pct:''};
+  const pc=(i,k)=>{const x=(i.suprimentos||[]).find(z=>{const p=tipoPeca(z);return p&&p[0]===k&&z.nivel_pct>=0});return x?x.nivel_pct:''};
+  const B=(i,k)=>i.brother&&i.brother[k]!=null?i.brother[k]:'';
+  const BC=(i,k)=>i.brother&&i.brother.contadores&&i.brother.contadores[k]!=null?i.brother.contadores[k]:'';
+  const A=(i,k)=>i.brother&&i.brother.atolamentos&&i.brother.atolamentos[k]!=null?i.brother.atolamentos[k]:'';
+  const cab=['impressora','local','ip','modelo','online','situacao','toner_K_pct','toner_C_pct','toner_M_pct','toner_Y_pct','paginas_total','tambor_pct','correia_pct','residuo_pct','ligada_dias','link_mbps','mac','ram_mb','resolucao_dpi','paginas_desde_ligar','alertas_criticos_total','erros_acumulados','avisos','previsao_toners','atolamentos_total','cobertura_pct','paginas_pb','paginas_colorido','coletado_em','tipo_impressao','marcacoes'];
+  const lin=ULT.impressoras.map(i=>[i.nome,i.local||'',i.ip,i.modelo||'',i.online?'sim':'nao',i.online?TX[pior(i)]:'sem resposta',g(i,'K'),g(i,'C'),g(i,'M'),g(i,'Y'),((i.contadores||{}).paginas>=100000000?'':(i.contadores||{}).paginas)??'',pc(i,'tambor'),pc(i,'correia'),pc(i,'residuo'),i.sistema&&i.sistema.ligada_ha_s!=null?Math.round(i.sistema.ligada_ha_s/864)/100:'',i.rede?i.rede.mbps:'',i.rede?i.rede.mac:'',(i.sistema||{}).ram_mb??'',(i.sistema||{}).resolucao_dpi??'',(i.sistema||{}).paginas_desde_ligar??'',(i.sistema||{}).alertas_criticos_total??'',(i.sistema||{}).erros_acumulados??'',(i.avisos||[]).slice().sort(ordemAviso).map(a=>a.texto.replace(/^Impressora [^:]*: /,'')).join(' | '),prevCSV(i),A(i,'total'),B(i,'cobertura_pct'),BC(i,'pb'),BC(i,'colorido'),i.coletado_em||'',tipoDe(i)?TIPO_LBL[tipoDe(i)]:'',tagsCustom(i).join(' | ')]);
+  const csv='﻿'+[cab,...lin].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='impressoras_'+ULT.atualizado_em.replace(/[:T]/g,'-').slice(0,16)+'.csv';a.click();
+};
+
+// ---------- estoque de toners ----------
+let EST=null,ITEM_EDIT=null,MOV_ITEM=null,TROCANDO=null;
+let EST_VISTA=guarda('estVista')==='tabela'?'tabela':'cartoes';
+const TROCA_ADIADA=new Set();  // eventos que o usuário deixou para depois (não reabrem sozinhos)
+const dlgItem=$('#dlgItem'),dlgMov=$('#dlgMov'),dlgTroca=$('#dlgTroca');
+const corNome=c=>(COR[c]||[String(c||'?')])[0];
+const corPonto=c=>`<span class="cor-dot" style="background:${(COR[c]||[0,'var(--mut)'])[1]}" title="${esc(corNome(c))}"></span>`;
+const rotuloItem=it=>{const cor=corNome(it.cor),d=String(it.descricao||'').trim(),p=[];if(!d.toLowerCase().startsWith(cor.toLowerCase()))p.push(cor);if(it.codigo)p.push(it.codigo);if(d)p.push(d);return p.join(' · ')+` (${it.quantidade})`};
+const dataCurta=v=>String(v||'').replace('T',' ').slice(0,16);
+
+// ---------- agrupamento visual: um card por conjunto de modelos ----------
+const GRUPO_CARD=it=>{
+  if(it.grupo)return it.grupo;
+  const modelos=[...new Set((it.modelos||[]).map(m=>String(m||'').trim().toUpperCase()).filter(Boolean))].sort();
+  if(modelos.length)return 'modelos:'+modelos.join('|');
+  if(it.codigo)return 'codigo:'+String(it.codigo).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  return 'item:'+it.id;
+};
+const semSeries=m=>String(m||'').replace(/\s+series\s*$/i,'').trim();
+function prefixoModelos(modelos){
+  const listas=modelos.map(m=>semSeries(m).split(/\s+/).filter(Boolean));
+  const n=Math.min(...listas.map(l=>l.length));
+  let i=0;
+  while(i<n&&listas.every(l=>l[i].toLowerCase()===listas[0][i].toLowerCase()))i++;
+  return listas[0].slice(0,i).join(' ');
+}
+function compactarModelos(modelos){
+  const limpos=[...new Set(modelos.map(semSeries).filter(Boolean))];
+  if(limpos.length<2)return limpos[0]||'';
+  const marca=(limpos[0].match(/^([A-Za-z]+)\s/)||[])[1];
+  const mesmaMarca=marca&&limpos.every(m=>new RegExp('^'+marca.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s','i').test(m));
+  const base=mesmaMarca?limpos.map(m=>m.replace(new RegExp('^'+marca.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+','i'),'')):limpos;
+  const partes=base.map(m=>{
+    const a=m.match(/^(.*?)(\d{2,4})([A-Za-z]*)$/);
+    return a?{pre:a[1],num:a[2],suf:a[3]}:null;
+  });
+  let texto;
+  if(partes.every(Boolean)&&partes.every(p=>p.pre.toLowerCase()===partes[0].pre.toLowerCase()&&p.suf.toLowerCase()===partes[0].suf.toLowerCase())){
+    texto=partes[0].pre+[...new Set(partes.map(p=>p.num))].sort((a,b)=>Number(a)-Number(b)).join('/')+partes[0].suf;
+  }else{
+    texto=base.join(' / ');
+  }
+  return mesmaMarca?marca+' '+texto:texto;
+}
+function tituloAutoGrupo(itens){
+  const modelos=[...new Set(itens.flatMap(i=>i.modelos||[]).map(m=>String(m).split(/\s+/).filter(Boolean).join(' ')).filter(Boolean))];
+  if(itens.length===1&&itens[0].codigo)return `${itens[0].codigo} · ${compactarModelos(modelos)||'sem modelo'}`;
+  if(!modelos.length)return itens[0]?.codigo||'Sem modelo';
+  if(modelos.length===1)return modelos[0];
+  const comum=prefixoModelos(modelos);
+  if(comum.split(/\s+/).filter(Boolean).length>=3){
+    const serie=(modelos[0].match(/\bM\d{3,4}(?![0-9])/)||[])[0];
+    return serie&&!new RegExp(serie,'i').test(comum)?`${comum} ${serie}`:comum;
+  }
+  return compactarModelos(modelos);
+}
+function itensVisiveis(){
+  const q=($('#estBusca').value||'').trim().toLowerCase();
+  const cor=$('#estCor').value,sit=$('#estSit').value,itens=(EST&&EST.itens)||[];
+  return itens.filter(it=>{
+    if(cor&&it.cor!==cor)return false;
+    if(sit==='abaixo'&&!(it.quantidade<it.minimo))return false;
+    if(sit==='com'&&!(it.quantidade>0))return false;
+    if(sit==='sem'&&it.quantidade>0)return false;
+    if(!q)return true;
+    const titulo=((EST&&EST.titulos_grupos)||{})[GRUPO_CARD(it)]||'';
+    return `${it.codigo||''} ${it.descricao||''} ${(it.modelos||[]).join(' ')} ${corNome(it.cor)} ${titulo}`.toLowerCase().includes(q);
+  });
+}
+function gruposDoEstoque(itens){
+  const mapa=new Map();
+  (itens||[]).forEach(it=>{
+    const chave=GRUPO_CARD(it);
+    if(!mapa.has(chave))mapa.set(chave,{chave,itens:[]});
+    mapa.get(chave).itens.push(it);
+  });
+  const pendentes=new Set();
+  ((EST&&EST.pendentes)||[]).forEach(ev=>{
+    const it=((EST&&EST.itens)||[]).find(x=>x.id===ev.sugestao);
+    if(it)pendentes.add(GRUPO_CARD(it));
+  });
+  const titulos=(EST&&EST.titulos_grupos)||{},ordemCor={K:0,C:1,M:2,Y:3};
+  return [...mapa.values()].map(g=>{
+    g.itens.sort((a,b)=>(ordemCor[a.cor]??9)-(ordemCor[b.cor]??9)||String(a.codigo||'').localeCompare(String(b.codigo||''),'pt-BR'));
+    const modelos=[...new Set(g.itens.flatMap(i=>i.modelos||[]).filter(Boolean))];
+    const total=g.itens.reduce((s,i)=>s+(Number(i.quantidade)||0),0);
+    const abaixo=g.itens.filter(i=>i.quantidade<i.minimo).length;
+    return {...g,modelos,total,abaixo,titulo:titulos[g.chave]||tituloAutoGrupo(g.itens),pendente:pendentes.has(g.chave)};
+  }).sort((a,b)=>{
+    const pp=(b.pendente?1:0)-(a.pendente?1:0);if(pp)return pp;
+    const pa=(b.abaixo?1:0)-(a.abaixo?1:0);if(pa)return pa;
+    const pt=(b.total>0?1:0)-(a.total>0?1:0);if(pt)return pt;
+    return a.titulo.localeCompare(b.titulo,'pt-BR');
+  });
+}
+function linhaEstoque(it){
+  const baixa=it.quantidade<it.minimo;
+  return `<div class="est-linha" data-item="${esc(it.id)}">
+    <span class="est-cor-nome">${corPonto(it.cor)}${esc(corNome(it.cor))}</span>
+    <span class="est-codigo${it.codigo?'':' sem'}">${it.codigo?`<code>${esc(it.codigo)}</code>`:'sem código'}</span>
+    <span class="est-saldo${baixa?' baixa':''}"><b>${it.quantidade}</b> / mín. ${it.minimo}</span>
+    <span class="est-linha-acoes">
+      <button type="button" data-est-sai="${esc(it.id)}" title="Registrar saída">-</button>
+      <button type="button" data-est-ent="${esc(it.id)}" title="Registrar entrada">+</button>
+      <button type="button" data-est-menu title="Mais ações" aria-haspopup="true" aria-expanded="false">⋯</button>
+      <span class="est-menu" role="menu">
+        <button type="button" data-est-ed="${esc(it.id)}" role="menuitem">Editar</button>
+        <button type="button" data-est-rm="${esc(it.id)}" role="menuitem">Remover</button>
+      </span>
+    </span>
+  </div>`;
+}
+function cartaoEstoque(g){
+  const abaixo=g.abaixo?`<span class="est-pend-tag">${g.abaixo} abaixo do mínimo</span>`:'';
+  const pend=g.pendente?'<span class="est-pend-tag">troca pendente</span>':'';
+  const modelos=g.modelos.map(semSeries).join(' / ')||'sem modelo';
+  return `<article class="est-card${g.abaixo?' baixa':''}${g.pendente?' pendente':''}" data-grupo="${esc(g.chave)}">
+    <div class="est-card-top">
+      <div class="est-card-tit-wrap">
+        <h3 class="est-card-titulo" data-titulo="${esc(g.titulo)}" title="${esc(g.titulo)}">${esc(g.titulo)}</h3>
+        <button type="button" class="est-tit-edit" data-est-titulo="${esc(g.chave)}" title="Editar nome do card" aria-label="Editar nome do card">Renomear</button>
+      </div>
+      <div class="est-card-meta"><b class="${g.abaixo?'baixa':''}">${g.total}</b> un.${abaixo}${pend}</div>
+    </div>
+    <div class="est-card-modelos" title="${esc(modelos)}">${esc(compactarModelos(g.modelos)||'sem modelo')}</div>
+    <div class="est-linhas">${g.itens.map(linhaEstoque).join('')}</div>
+  </article>`;
+}
+function aplicarVista(){
+  const tabela=EST_VISTA==='tabela';
+  $('#estCards').classList.toggle('oculto',tabela);
+  $('#estTabela').classList.toggle('oculto',!tabela);
+  document.querySelectorAll('#estVista button').forEach(b=>b.classList.toggle('on',b.dataset.vista===EST_VISTA));
+}
+
+function desenharEstoque(){
+  if(!EST)return;
+  const r=EST.resumo||{};
+  const cards=[['itens','itens cadastrados',r.itens||0,''],['unidades','unidades em estoque',r.unidades||0,''],['abaixo','abaixo do mínimo',r.abaixo_minimo||0,r.abaixo_minimo?'c2':''],['pendentes','trocas pendentes',r.pendentes||0,r.pendentes?'c1':'']];
+  $('#estResumo').innerHTML=cards.map(([,rot,n,cls])=>`<div class="cont est"><b class="${cls}">${n}</b><span>${rot}</span></div>`).join('');
+  desenharPendentes();desenharItens();desenharHistorico();
+}
+function desenharPendentes(){
+  const p=EST.pendentes||[];
+  $('#estPendBox').classList.toggle('oculto',!p.length);
+  $('#estPend').innerHTML=p.map(ev=>{
+    const sug=(EST.itens||[]).find(i=>i.id===ev.sugestao);
+    return `<div class="pend">
+      <div class="p-tit">${esc(ev.impressora_nome)}${ev.local&&ev.local!=='a definir'?' · '+esc(ev.local):''}</div>
+      <div class="nota" style="margin:2px 0 0">${esc(ev.modelo||'Modelo não informado')} · toner ${corPonto(ev.cor)}${esc(corNome(ev.cor))} · nível <b>${ev.nivel_anterior}%</b> → <b class="c0">${ev.nivel_novo}%</b></div>
+      <div class="nota" style="margin:2px 0 0">Sugestão de baixa: ${sug?esc(rotuloItem(sug)):'nenhum item compatível cadastrado'}</div>
+      <div class="barra" style="justify-content:flex-end"><button type="button" class="pri" data-ev-abrir="${esc(ev.id)}">Resolver troca…</button></div>
+    </div>`;
+  }).join('');
+}
+function desenharItens(){
+  if(!EST)return;
+  const itens=itensVisiveis();
+  const grupos=gruposDoEstoque(itens);
+  $('#estCards').innerHTML=grupos.length?grupos.map(cartaoEstoque).join(''):`<div class="vazio est-vazio" style="padding:28px 10px">${(EST.itens||[]).length?'Nenhum item encontrado com esses filtros.':'Nenhum item de estoque cadastrado ainda.<br>Use <b>Gerar itens das impressoras</b> para criar a lista a partir do parque e depois preencha as quantidades.'}</div>`;
+  $('#estTb').innerHTML=itens.length?itens.map(it=>{
+    const baixa=it.quantidade<it.minimo;
+    return `<tr>
+      <td>${corPonto(it.cor)}${esc(corNome(it.cor))}</td>
+      <td>${it.codigo?`<code>${esc(it.codigo)}</code>`:'<span class="mut">—</span>'}</td>
+      <td>${esc(it.descricao)}</td>
+      <td class="mut" style="font-size:12.5px">${(it.modelos||[]).map(esc).join('<br>')||'—'}</td>
+      <td class="${baixa?'qtd-baixa':'qtd-ok'}"><b>${it.quantidade}</b></td>
+      <td>${it.minimo}</td>
+      <td class="acoes-est"><button type="button" data-est-ent="${esc(it.id)}" title="Registrar entrada">+</button><button type="button" data-est-sai="${esc(it.id)}" title="Registrar saída">-</button><button type="button" data-est-ed="${esc(it.id)}">Editar</button><button type="button" data-est-rm="${esc(it.id)}">Remover</button></td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="7"><div class="vazio" style="padding:24px 10px">${(EST.itens||[]).length?'Nenhum item encontrado com esses filtros.':'Nenhum item de estoque cadastrado ainda.<br>Use <b>Gerar itens das impressoras</b> para criar a lista a partir do parque e depois preencha as quantidades.'}</div></td></tr>`;
+  aplicarVista();
+}
+function desenharHistorico(){
+  const h=(EST.historico||[]).slice(0,50),tipo={entrada:'Entrada',saida:'Saída',ajuste:'Ajuste',troca:'Troca',ignorado:'Ignorado'};
+  const qtde=x=>x.tipo==='ajuste'?(x.saldo!=null?'= '+x.saldo:'—'):(x.quantidade>0?'+'+x.quantidade:x.quantidade<0?'-'+Math.abs(x.quantidade):'0');
+  $('#estHist').innerHTML=h.length?h.map(x=>`<tr>
+    <td class="mut" style="white-space:nowrap">${esc(dataCurta(x.em))}</td>
+    <td>${esc(tipo[x.tipo]||x.tipo||'')}</td>
+    <td>${esc(x.impressora_nome||'—')}</td>
+    <td>${x.cor?corPonto(x.cor)+esc(corNome(x.cor)):'—'}</td>
+    <td>${x.codigo?`<code>${esc(x.codigo)}</code> `:''}${esc(x.descricao||'—')}</td>
+    <td class="${x.tipo==='saida'||x.tipo==='troca'?'qtd-baixa':''}">${esc(qtde(x))}</td>
+    <td class="mut">${esc(x.obs||'')}</td>
+  </tr>`).join(''):'<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Sem movimentações ainda.</td></tr>';
+}
+async function carregarEstoque(){
+  try{
+    const d=await (await fetch('/api/estoque?'+Date.now())).json();
+    if(d.erro)return;
+    EST=d;
+    const ids=new Set((d.pendentes||[]).map(e=>e.id));
+    [...TROCA_ADIADA].forEach(id=>{if(!ids.has(id))TROCA_ADIADA.delete(id)});
+    atualizarBadgeEstoque();
+    if(document.querySelector('.est-tit-form'))return;  // não apaga o nome que o TI está digitando
+    desenharEstoque();talvezAbrirTroca();
+  }catch(e){}
+}
+function atualizarBadgeEstoque(){
+  const n=(EST&&EST.resumo&&EST.resumo.pendentes)||0,b=$('#tabEstoqueBadge');
+  if(!b)return;
+  b.textContent=n;b.classList.toggle('oculto',!n);
+}
+function talvezAbrirTroca(){
+  if(QUIOSQUE||!EST||dlgTroca.open)return;
+  if(dlgItem.open||dlgMov.open||dlgEditar.open)return;
+  const ev=(EST.pendentes||[]).find(e=>!TROCA_ADIADA.has(e.id));
+  if(ev)abrirTroca(ev);
+}
+function abrirTroca(ev){
+  const atual=((EST&&EST.pendentes)||[]).find(x=>x.id===ev.id)||ev;
+  TROCANDO=atual;
+  const itens=(EST&&EST.itens)||[],sug=itens.find(i=>i.id===atual.sugestao);
+  $('#tItem').innerHTML=itens.map(it=>`<option value="${esc(it.id)}"${sug&&sug.id===it.id?' selected':''}>${esc(rotuloItem(it))}</option>`).join('')||'<option value="">— nenhum item cadastrado —</option>';
+  const linhas=[];
+  linhas.push(`<div class="linha"><div class="lbl">Impressora</div><div><b>${esc(atual.impressora_nome)}</b></div></div>`);
+  if(atual.local&&atual.local!=='a definir')linhas.push(`<div class="linha"><div class="lbl">Onde fica</div><div class="mut">${esc(atual.local)}</div></div>`);
+  if(atual.modelo)linhas.push(`<div class="linha"><div class="lbl">Modelo</div><div class="mut">${esc(atual.modelo)}</div></div>`);
+  linhas.push(`<div class="linha"><div class="lbl">Toner</div><div>${corPonto(atual.cor)}${esc(corNome(atual.cor))}${atual.nome_suprimento?` <span class="mut">(${esc(atual.nome_suprimento)})</span>`:''}</div></div>`);
+  linhas.push(`<div class="linha"><div class="lbl">Nível</div><div><b>${atual.nivel_anterior}%</b> → <b class="c0">${atual.nivel_novo}%</b></div></div>`);
+  linhas.push(`<div class="linha"><div class="lbl">Detectado</div><div class="mut">${esc(dataCurta(atual.criado_em))}</div></div>`);
+  const bt=atual.brother_trocas_antes,bt2=atual.brother_trocas_depois;
+  if(bt!=null&&bt2!=null&&bt!==bt2)linhas.push(`<div class="nota">Contador de trocas da Brother: ${bt} → ${bt2} (evidência, não é o gatilho).</div>`);
+  $('#tCorpo').innerHTML=linhas.join('');
+  $('#tMsg').innerHTML='';
+  atualizarTrocaSaldo();
+  if(dlgTroca.showModal)dlgTroca.showModal();else dlgTroca.setAttribute('open','');
+}
+function atualizarTrocaSaldo(){
+  const it=(EST&&EST.itens||[]).find(x=>x.id===$('#tItem').value);
+  if(!it){$('#tEstoque').textContent='Nenhum item de estoque cadastrado: use "Sim, sem baixa" ou cadastre o item depois.';return}
+  const cls=it.quantidade<it.minimo?'c2':it.quantidade>0?'c0':'c2';
+  const compartilhado=(it.modelos||[]).length>1?` <span class="badge-compartilhado">estoque compartilhado por ${it.modelos.length} modelos</span>`:'';
+  $('#tEstoque').innerHTML=`Saldo atual de <b>${esc(rotuloItem(it))}</b>: <b class="${cls}">${it.quantidade}</b>${compartilhado}${it.quantidade<1?' — sem unidade para dar baixa':''}`;
+}
+$('#tItem').onchange=atualizarTrocaSaldo;
+$('#tConfirmar').onclick=()=>resolverTroca(true);
+$('#tSemBaixa').onclick=()=>resolverTroca(false);
+$('#tIgnorar').onclick=async()=>{
+  if(!TROCANDO)return;
+  const id=TROCANDO.id;$('#tIgnorar').disabled=true;
+  const r=await api('/api/estoque/ignorar',{id});
+  $('#tIgnorar').disabled=false;
+  if(r.erro)return msg($('#tMsg'),esc(r.erro),'erro');
+  TROCA_ADIADA.delete(id);fecharTroca();
+  msg($('#estMsg'),'Troca marcada como não realizada; o evento saiu da lista.','ok');
+  await carregarEstoque();
+};
+async function resolverTroca(baixa){
+  if(!TROCANDO)return;
+  const id=TROCANDO.id,item_id=$('#tItem').value||null;
+  $('#tConfirmar').disabled=$('#tSemBaixa').disabled=$('#tIgnorar').disabled=true;
+  const r=await api('/api/estoque/confirmar',{id,item_id,baixa});
+  $('#tConfirmar').disabled=$('#tSemBaixa').disabled=$('#tIgnorar').disabled=false;
+  if(r.erro){msg($('#tMsg'),esc(r.erro)+(r.sem_estoque?' <b>Use “Sim, sem baixa”.</b>':''),'erro');return}
+  TROCA_ADIADA.delete(id);fecharTroca();
+  msg($('#estMsg'),`Troca registrada${r.sem_baixa?' sem baixa no estoque':''}.`,'ok');
+  await carregarEstoque();setTimeout(talvezAbrirTroca,400);
+}
+function adiarTroca(){if(TROCANDO)TROCA_ADIADA.add(TROCANDO.id);fecharTroca()}
+function fecharTroca(){TROCANDO=null;if(dlgTroca.close)dlgTroca.close();else dlgTroca.removeAttribute('open')}
+$('#tDepois').onclick=adiarTroca;$('#tFechar').onclick=adiarTroca;
+dlgTroca.onclose=()=>{TROCANDO=null};
+
+function atualizarDatalistModelos(){
+  const ms=new Set();
+  (EST&&EST.itens||[]).forEach(i=>(i.modelos||[]).forEach(m=>ms.add(m)));
+  $('#iModelosLista').innerHTML=[...ms].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(m=>`<option value="${esc(m)}"></option>`).join('');
+}
+function abrirItem(it){
+  ITEM_EDIT=it||null;
+  $('#iTitulo').textContent=it?'Editar item de estoque':'Novo item de estoque';
+  $('#iCor').value=it?it.cor:'K';
+  $('#iCodigo').value=it?it.codigo||'':'';
+  $('#iDesc').value=it?it.descricao||'':'';
+  $('#iModelos').value=it?(it.modelos||[]).join(', '):'';
+  $('#iQtd').value=it?it.quantidade:0;
+  $('#iMin').value=it?it.minimo:1;
+  $('#iMsg').innerHTML='';
+  atualizarDatalistModelos();
+  if(dlgItem.showModal)dlgItem.showModal();else dlgItem.setAttribute('open','');
+  $('#iDesc').focus();
+}
+function fecharItem(){ITEM_EDIT=null;if(dlgItem.close)dlgItem.close();else dlgItem.removeAttribute('open')}
+$('#iFechar').onclick=fecharItem;$('#iCancelar').onclick=fecharItem;
+dlgItem.onclose=()=>{ITEM_EDIT=null};
+$('#formItem').onsubmit=async e=>{
+  e.preventDefault();
+  const corpo={codigo:$('#iCodigo').value,descricao:$('#iDesc').value,cor:$('#iCor').value,modelos:$('#iModelos').value,quantidade:$('#iQtd').value,minimo:$('#iMin').value};
+  if(ITEM_EDIT)corpo.id=ITEM_EDIT.id;
+  const editado=!!ITEM_EDIT;
+  $('#iSalvar').disabled=true;
+  const r=await api('/api/estoque/item',corpo);
+  $('#iSalvar').disabled=false;
+  if(r.erro)return msg($('#iMsg'),esc(r.erro),'erro');
+  fecharItem();
+  msg($('#estMsg'),editado?'Item atualizado.':'Item cadastrado.','ok');
+  await carregarEstoque();
+};
+
+function abrirMov(it,tipo){
+  MOV_ITEM=it;
+  $('#movItemTxt').innerHTML=`<b>${esc(rotuloItem(it))}</b>`;
+  $('#movTipo').value=tipo||'entrada';
+  $('#movQtd').value=1;
+  $('#movObs').value='';
+  msg($('#movMsg'),'');
+  if(dlgMov.showModal)dlgMov.showModal();else dlgMov.setAttribute('open','');
+  $('#movQtd').focus();
+}
+function fecharMov(){MOV_ITEM=null;if(dlgMov.close)dlgMov.close();else dlgMov.removeAttribute('open')}
+$('#movFechar').onclick=fecharMov;$('#movCancelar').onclick=fecharMov;
+dlgMov.onclose=()=>{MOV_ITEM=null};
+$('#formMov').onsubmit=async e=>{
+  e.preventDefault();
+  if(!MOV_ITEM)return;
+  $('#movSalvar').disabled=true;
+  const r=await api('/api/estoque/movimentar',{item_id:MOV_ITEM.id,tipo:$('#movTipo').value,quantidade:$('#movQtd').value,obs:$('#movObs').value});
+  $('#movSalvar').disabled=false;
+  if(r.erro)return msg($('#movMsg'),esc(r.erro),'erro');
+  fecharMov();
+  msg($('#estMsg'),'Movimentação registrada.','ok');
+  await carregarEstoque();
+};
+
+function fecharMenusEstoque(){
+  document.querySelectorAll('.est-linha.menu-aberto').forEach(l=>{
+    l.classList.remove('menu-aberto');
+    const b=l.querySelector('[data-est-menu]');if(b)b.setAttribute('aria-expanded','false');
+  });
+}
+function posicionarMenuEstoque(linha){
+  const btn=linha.querySelector('[data-est-menu]'),menu=linha.querySelector('.est-menu');
+  if(!btn||!menu)return;
+  const b=btn.getBoundingClientRect(),m=8,w=menu.offsetWidth||112,h=menu.offsetHeight||72;
+  menu.style.left=Math.max(m,Math.min(window.innerWidth-w-m,b.right-w))+'px';
+  const abaixo=b.bottom+2,acima=b.top-h-2;
+  menu.style.top=(abaixo+h<=window.innerHeight-m?abaixo:Math.max(m,acima))+'px';
+}
+function editarTituloCard(chave,alvo){
+  const card=alvo.closest('.est-card'),h=card&&card.querySelector('.est-card-titulo');
+  if(!h)return;
+  const atual=h.dataset.titulo||h.textContent||'',wrap=h.closest('.est-card-tit-wrap');
+  wrap.innerHTML=`<form class="est-tit-form" data-grupo="${esc(chave)}"><input type="text" maxlength="60" value="${esc(atual)}" placeholder="Nome do card" aria-label="Nome do card"><button type="submit">Salvar</button><button type="button" data-est-tit-cancel title="Cancelar">×</button></form>`;
+  const inp=wrap.querySelector('input');if(inp){inp.focus();inp.select()}
+}
+async function salvarTituloCard(form){
+  const grupo=form.dataset.grupo,titulo=form.querySelector('input').value;
+  const r=await api('/api/estoque/grupo',{grupo,titulo});
+  if(r.erro)return msg($('#estMsg'),esc(r.erro),'erro');
+  if(EST)EST.titulos_grupos=r.titulos_grupos||{};
+  desenharItens();
+  msg($('#estMsg'),titulo.trim()?'Nome do card atualizado.':'Nome do card voltou ao automático.','ok');
+}
+async function acaoEstoque(e){
+  const tit=e.target.closest('[data-est-titulo]');
+  if(tit){fecharMenusEstoque();return editarTituloCard(tit.dataset.estTitulo,tit)}
+  if(e.target.closest('[data-est-tit-cancel]'))return desenharItens();
+  const menu=e.target.closest('[data-est-menu]');
+  if(menu){
+    const linha=menu.closest('.est-linha'),aberto=linha.classList.contains('menu-aberto');
+    fecharMenusEstoque();
+    if(!aberto){linha.classList.add('menu-aberto');menu.setAttribute('aria-expanded','true');posicionarMenuEstoque(linha)}
+    return;
+  }
+  const b=e.target.closest('button[data-est-ent],button[data-est-sai],button[data-est-ed],button[data-est-rm]');
+  if(!b)return;
+  fecharMenusEstoque();
+  const id=b.dataset.estEnt||b.dataset.estSai||b.dataset.estEd||b.dataset.estRm;
+  const it=(EST&&EST.itens||[]).find(x=>x.id===id);
+  if(!it)return;
+  if(b.dataset.estEnt)return abrirMov(it,'entrada');
+  if(b.dataset.estSai)return abrirMov(it,'saida');
+  if(b.dataset.estEd)return abrirItem(it);
+  const aviso=(it.modelos||[]).length>1?`\nAtenção: este item é compartilhado por ${it.modelos.length} modelos; o saldo único será removido.`:'';
+  if(confirm(`Remover o item "${it.descricao}" do estoque?${aviso}\nO histórico já registrado é mantido.`)){
+    const r=await api('/api/estoque/remover',{id:it.id});
+    if(r.erro)return msg($('#estMsg'),esc(r.erro),'erro');
+    msg($('#estMsg'),'Item removido.','ok');
+    await carregarEstoque();
+  }
+}
+$('#estCards').onclick=acaoEstoque;
+$('#estTb').onclick=acaoEstoque;
+$('#estCards').addEventListener('submit',e=>{
+  const f=e.target.closest('.est-tit-form');if(!f)return;
+  e.preventDefault();salvarTituloCard(f);
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.est-linha'))fecharMenusEstoque()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMenusEstoque()});
+function reposicionarMenusEstoque(){
+  const linha=document.querySelector('.est-linha.menu-aberto');
+  if(!linha)return;
+  const b=linha.querySelector('[data-est-menu]');
+  if(!b)return fecharMenusEstoque();
+  const r=b.getBoundingClientRect();
+  if(r.bottom<0||r.top>window.innerHeight)return fecharMenusEstoque();
+  posicionarMenuEstoque(linha);
+}
+window.addEventListener('resize',reposicionarMenusEstoque);
+window.addEventListener('scroll',reposicionarMenusEstoque,true);
+document.querySelectorAll('#estVista button').forEach(b=>b.onclick=()=>{
+  EST_VISTA=b.dataset.vista==='tabela'?'tabela':'cartoes';guarda('estVista',EST_VISTA);aplicarVista();
+});
+$('#estPend').onclick=e=>{
+  const b=e.target.closest('[data-ev-abrir]');
+  if(!b)return;
+  const ev=(EST&&EST.pendentes||[]).find(x=>x.id===b.dataset.evAbrir);
+  if(ev)abrirTroca(ev);
+};
+$('#estNovo').onclick=()=>abrirItem(null);
+$('#estBusca').oninput=desenharItens;
+$('#estCor').onchange=desenharItens;
+$('#estSit').onchange=desenharItens;
+$('#estAtualizar').onclick=()=>carregarEstoque();
+$('#estGerar').onclick=async()=>{
+  $('#estGerar').disabled=true;
+  const r=await api('/api/estoque/gerar',{});
+  $('#estGerar').disabled=false;
+  if(r.erro)return msg($('#estMsg'),esc(r.erro),'erro');
+  const partes=[];
+  if(r.agrupados)partes.push(`${r.agrupados} item(ns) equivalente(s) agrupado(s)`);
+  if(r.criados)partes.push(`${r.criados} item(ns) criado(s) com quantidade 0`);
+  msg($('#estMsg'),partes.length?`${partes.join('; ')}. Preencha as quantidades.`:'Nenhum item novo: todos os modelos do parque já estavam cadastrados e agrupados.','ok');
+  await carregarEstoque();
+};
+
+{const qp=new URLSearchParams(location.search);const r=parseInt(qp.get('rotacao'),10);if(r>=3)QROT=Math.min(3600,r);if(qp.get('quiosque')==='1')entrarQuiosque(false)}
+atualizar();setInterval(atualizar,15000);
+carregarEstoque();setInterval(carregarEstoque,15000);
+</script></body></html>

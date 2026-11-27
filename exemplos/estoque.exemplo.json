@@ -1,0 +1,84 @@
+{
+  "versao": 1,
+  "grupos_versao": 1,
+  "semeado": true,
+  "itens": [
+    {
+      "id": "item-color-k",
+      "codigo": "COLOR-001",
+      "descricao": "Preto — COLOR-001 (Modelo Colorido A)",
+      "cor": "K",
+      "modelos": ["Modelo Colorido A"],
+      "quantidade": 2,
+      "minimo": 1,
+      "criado_em": "2026-11-20T09:00:00",
+      "atualizado_em": "2026-11-26T09:00:00"
+    },
+    {
+      "id": "item-color-c",
+      "codigo": "COLOR-002",
+      "descricao": "Ciano — COLOR-002 (Modelo Colorido A)",
+      "cor": "C",
+      "modelos": ["Modelo Colorido A"],
+      "quantidade": 1,
+      "minimo": 1,
+      "criado_em": "2026-11-20T09:00:00",
+      "atualizado_em": "2026-11-26T09:00:00"
+    },
+    {
+      "id": "item-color-m",
+      "codigo": "COLOR-003",
+      "descricao": "Magenta — COLOR-003 (Modelo Colorido A)",
+      "cor": "M",
+      "modelos": ["Modelo Colorido A"],
+      "quantidade": 0,
+      "minimo": 1,
+      "criado_em": "2026-11-20T09:00:00",
+      "atualizado_em": "2026-11-26T09:00:00"
+    },
+    {
+      "id": "item-color-y",
+      "codigo": "COLOR-004",
+      "descricao": "Amarelo — COLOR-004 (Modelo Colorido A)",
+      "cor": "Y",
+      "modelos": ["Modelo Colorido A"],
+      "quantidade": 3,
+      "minimo": 1,
+      "criado_em": "2026-11-20T09:00:00",
+      "atualizado_em": "2026-11-26T09:00:00"
+    },
+    {
+      "id": "item-mono-k",
+      "codigo": "MONO-001",
+      "descricao": "Preto — MONO-001 (Modelo Mono B)",
+      "cor": "K",
+      "modelos": ["Modelo Mono B"],
+      "quantidade": 5,
+      "minimo": 2,
+      "criado_em": "2026-11-20T09:00:00",
+      "atualizado_em": "2026-11-26T09:00:00"
+    }
+  ],
+  "baseline": {},
+  "titulos_grupos": {
+    "grupo:config:colorido-a": "Modelo Colorido A",
+    "grupo:config:mono-b": "Modelo Mono B"
+  },
+  "pendentes": [],
+  "historico": [
+    {
+      "em": "2026-11-25T14:20:00",
+      "tipo": "entrada",
+      "item_id": "item-color-k",
+      "codigo": "COLOR-001",
+      "descricao": "Preto — COLOR-001 (Modelo Colorido A)",
+      "cor": "K",
+      "quantidade": 2,
+      "saldo": 2,
+      "impressora_id": null,
+      "impressora_nome": null,
+      "obs": "Carga fictícia de demonstração."
+    }
+  ],
+  "atualizado_em": "2026-11-26T09:00:00"
+}

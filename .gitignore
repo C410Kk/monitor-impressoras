@@ -1,0 +1,35 @@
+# Dados reais e gerados em tempo de execucao
+app/impressoras.json
+app/impressoras.json.bak
+app/impressoras.json.bak.*
+app/impressoras.json.bak-*
+app/impressoras.json.*.tmp
+app/grupos_toners.json
+app/grupos_toners.json.bak*
+app/grupos_toners.json.*.tmp
+app/dados/*
+!app/dados/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Configuracoes locais e segredos
+.env
+.env.*
+*.local.json
+*.log
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

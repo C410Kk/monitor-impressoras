@@ -1,0 +1,5 @@
+# Normaliza texto no repositorio e mantem scripts do Windows em CRLF.
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
