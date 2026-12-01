@@ -2,6 +2,11 @@ r"""Estoque de toners do TI: cadastro, movimentações e detecção automática 
 
 EXECUÇÃO:    não roda sozinho: usado por monitor.py. Avulso: python estoque_toners.py (mostra o resumo).
 ARQUIVO:     dados/estoque_toners.json (itens, baseline por impressora+cor, trocas pendentes e histórico).
+LEDGER:      dados/entradas_toners.csv (append-only, uma linha por entrada de toner; base do relatório e do
+             histórico grande). O histórico do JSON continua com as últimas MAX_HISTORICO movimentações para a tela;
+             entradas antigas são copiadas para o ledger uma vez (backfill idempotente).
+RELATÓRIO:   lê o ledger e agrupa por ciclo de faturamento (dia 26 ao dia 25 do mês seguinte), usando a data em que a
+             entrada foi registrada no painel. Fornecedor, nota e valores são opcionais em cada entrada.
 DETECÇÃO:    quando o nível anterior de um toner (K/C/M/Y) está abaixo de 95% e a leitura nova chega a 99% ou 100%,
              cria uma troca pendente. A primeira leitura de cada toner só grava a referência; offline não altera o baseline.
              O contador de trocas da Brother é guardado apenas como evidência, nunca dispara o evento.
@@ -11,32 +16,45 @@ GRUPOS:      um item pode reunir vários modelos que usam o mesmo toner; o saldo
              A primeira coleta após a atualização agrupa itens equivalentes antigos (migração idempotente).
              A tela agrupa as cores de um mesmo conjunto de modelos em um card; o título do card pode ser
              renomeado pelo TI e fica em titulos_grupos (sem alterar saldos, baseline ou histórico).
-SEGURANÇA:   gravação atômica com cópia .bak, como o estado.json. O arquivo não é servido por HTTP: só a API local lê.
+SEGURANÇA:   gravação atômica com cópia .bak, como o estado.json. Os arquivos não são servidos por HTTP direto:
+             só a API local lê (o CSV do relatório é montado pela tela a partir da API).
 """
+import csv
+import hashlib
 import json
+import math
 import os
 import re
 import tempfile
 import threading
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 AQUI = Path(__file__).parent
 DADOS = AQUI / "dados"
 ARQUIVO = DADOS / "estoque_toners.json"
+LEDGER = DADOS / "entradas_toners.csv"
 
 TRAVA = threading.RLock()  # serializa leitura/gravação entre a coleta e as requisições da tela
 
 CORES = ("K", "C", "M", "Y")
 COR_NOME = {"K": "Preto", "C": "Ciano", "M": "Magenta", "Y": "Amarelo"}
+MESES = ("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro")
 LIMIAR_ANTERIOR = 95  # abaixo disso o cartucho é considerado em uso
 LIMIAR_NOVO = 99      # 99% ou 100% indicam cartucho novo
 MAX_HISTORICO = 500
 MAX_MODELOS = 12
 MAX_CODIGO = 40
 MAX_DESCRICAO = 120
+MAX_MODELO_TONER = 80
+MAX_FORNECEDOR = 80
+MAX_NOTA = 60
 MAX_TITULO_GRUPO = 60
 MAX_OBS = 160
+CAMPOS_LEDGER = ("id", "em", "tipo", "item_id", "modelo_toner", "modelo_auto", "codigo", "descricao",
+                 "cor", "quantidade", "saldo", "modelos", "fornecedor", "nota", "valor_unitario",
+                 "valor_total", "obs", "impressora_id", "impressora_nome")
 GRUPOS_VERSAO = 1  # sobe quando a regra de agrupamento mudar; força uma nova migração
 ARQUIVO_GRUPOS = AQUI / "grupos_toners.json"
 _GRUPOS_CACHE = {"assinatura": None, "grupos": {}}
@@ -92,6 +110,7 @@ def _normalizar(bruto) -> dict:
             "id": str(i["id"])[:40],
             "codigo": str(i.get("codigo") or "")[:MAX_CODIGO],
             "descricao": str(i.get("descricao") or "")[:MAX_DESCRICAO],
+            "modelo_toner": str(i.get("modelo_toner") or "")[:MAX_MODELO_TONER],
             "cor": cor if cor in CORES else "K",
             "modelos": [str(m)[:80] for m in modelos if str(m).strip()][:MAX_MODELOS] if isinstance(modelos, list) else [],
             "quantidade": max(0, _int_seguro(i.get("quantidade"))),
@@ -191,6 +210,187 @@ def _gravar_travado(dados: dict):
             tmp.unlink()
 
 
+# ---------------------------- ledger append-only de entradas ----------------------------
+
+def _assinatura_entrada(registro: dict) -> str:
+    """Impressão digital usada para o backfill não duplicar a mesma linha do histórico."""
+    partes = []
+    for campo in ("em", "item_id", "cor", "quantidade", "saldo", "obs"):
+        valor = registro.get(campo)
+        if campo == "quantidade" or campo == "saldo":
+            valor = "" if valor is None else str(_int_seguro(valor))
+        partes.append(" ".join(str(valor or "").split()))
+    return "|".join(partes)
+
+
+def _id_de_entrada(registro: dict) -> str:
+    if registro.get("id"):
+        return str(registro["id"])
+    return "hist_" + hashlib.sha1(_assinatura_entrada(registro).encode("utf-8")).hexdigest()[:16]
+
+
+def _modelo_do_item(item: dict | None, historico: dict | None = None) -> tuple:
+    """Devolve (modelo exibido, veio de campo próprio?). Fallback: código e depois descrição."""
+    item = item or {}
+    historico = historico or {}
+    explicito = str(item.get("modelo_toner") or "").strip()
+    if explicito:
+        return explicito[:MAX_MODELO_TONER], True
+    modelo = (str(historico.get("modelo_toner") or "").strip()
+              or str(historico.get("codigo") or "").strip()
+              or str(historico.get("descricao") or "").strip()
+              or str(item.get("codigo") or "").strip()
+              or str(item.get("descricao") or "").strip()
+              or "Sem modelo")
+    return modelo[:MAX_MODELO_TONER], False
+
+
+def _registro_ledger(historico: dict, item: dict | None) -> dict:
+    modelo, explicito = _modelo_do_item(item, historico)
+    if item is not None:
+        modelos = list(item.get("modelos") or [])
+        auto = 0 if explicito else 1
+    else:
+        modelos = historico.get("modelos")
+        if not isinstance(modelos, list):
+            modelos = []
+        auto = 0 if historico.get("modelo_auto") in (0, "0", False) else 1
+    return {
+        "id": _id_de_entrada(historico),
+        "em": str(historico.get("em") or ""),
+        "tipo": "entrada",
+        "item_id": str(historico.get("item_id") or ""),
+        "modelo_toner": modelo,
+        "modelo_auto": auto,
+        "codigo": str(historico.get("codigo") or ""),
+        "descricao": str(historico.get("descricao") or ""),
+        "cor": str(historico.get("cor") or ""),
+        "quantidade": _int_seguro(historico.get("quantidade")),
+        "saldo": historico.get("saldo"),
+        "modelos": modelos,
+        "fornecedor": str(historico.get("fornecedor") or ""),
+        "nota": str(historico.get("nota") or ""),
+        "valor_unitario": historico.get("valor_unitario"),
+        "valor_total": historico.get("valor_total"),
+        "obs": str(historico.get("obs") or ""),
+        "impressora_id": str(historico.get("impressora_id") or ""),
+        "impressora_nome": str(historico.get("impressora_nome") or ""),
+    }
+
+
+def _criar_ledger_vazio():
+    DADOS.mkdir(exist_ok=True)
+    with open(LEDGER, "w", encoding="utf-8", newline="") as f:
+        csv.DictWriter(f, fieldnames=CAMPOS_LEDGER).writeheader()
+
+
+def _numero_ou_none(valor):
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(numero):
+        return None
+    return round(numero, 2)
+
+
+def _ler_ledger_travado() -> list:
+    if not LEDGER.exists():
+        return []
+    linhas = []
+    try:
+        with open(LEDGER, "r", encoding="utf-8-sig", newline="") as f:
+            for bruto in csv.DictReader(f):
+                if not isinstance(bruto, dict) or not (bruto.get("em") or "").strip():
+                    continue
+                modelos = bruto.get("modelos") or ""
+                if isinstance(modelos, str):
+                    modelos = [m.strip() for m in modelos.split("|") if m.strip()]
+                linhas.append({
+                    "id": str(bruto.get("id") or ""),
+                    "em": str(bruto.get("em") or ""),
+                    "tipo": "entrada",
+                    "item_id": str(bruto.get("item_id") or ""),
+                    "modelo_toner": str(bruto.get("modelo_toner") or ""),
+                    "modelo_auto": str(bruto.get("modelo_auto") or "1") not in ("0", "false", "False"),
+                    "codigo": str(bruto.get("codigo") or ""),
+                    "descricao": str(bruto.get("descricao") or ""),
+                    "cor": str(bruto.get("cor") or ""),
+                    "quantidade": _int_seguro(bruto.get("quantidade")),
+                    "saldo": _int_seguro(bruto.get("saldo")) if str(bruto.get("saldo") or "").strip() else None,
+                    "modelos": modelos,
+                    "fornecedor": str(bruto.get("fornecedor") or ""),
+                    "nota": str(bruto.get("nota") or ""),
+                    "valor_unitario": _numero_ou_none(bruto.get("valor_unitario")),
+                    "valor_total": _numero_ou_none(bruto.get("valor_total")),
+                    "obs": str(bruto.get("obs") or ""),
+                    "impressora_id": str(bruto.get("impressora_id") or ""),
+                    "impressora_nome": str(bruto.get("impressora_nome") or ""),
+                })
+    except (OSError, csv.Error):
+        return []
+    return linhas
+
+
+def _append_ledger_travado(registros: list):
+    if not registros:
+        return
+    DADOS.mkdir(exist_ok=True)
+    novo = not LEDGER.exists() or LEDGER.stat().st_size == 0
+    with open(LEDGER, "a", encoding="utf-8", newline="") as f:
+        escritor = csv.DictWriter(f, fieldnames=CAMPOS_LEDGER, extrasaction="ignore")
+        if novo:
+            escritor.writeheader()
+        for registro in registros:
+            linha = dict(registro)
+            if isinstance(linha.get("modelos"), list):
+                linha["modelos"] = " | ".join(str(m) for m in linha["modelos"])
+            linha["modelo_auto"] = 1 if linha.get("modelo_auto") else 0
+            for campo in ("valor_unitario", "valor_total"):
+                if isinstance(linha.get(campo), (int, float)):
+                    linha[campo] = f"{float(linha[campo]):.2f}"
+            escritor.writerow(linha)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _garantir_ledger_travado(dados: dict) -> int:
+    """Cria o CSV e copia para ele todas as entradas do histórico do JSON que ainda não existem.
+
+    A deduplicação usa a assinatura do evento (data, item, cor, quantidade, saldo e observação), então a migração
+    pode rodar em toda abertura do relatório sem duplicar linhas. O chamador precisa segurar TRAVA."""
+    if not LEDGER.exists():
+        _criar_ledger_vazio()
+    existentes = _ler_ledger_travado()
+    vistos = {_assinatura_entrada(linha) for linha in existentes}
+    ids_existentes = {str(linha.get("id") or "") for linha in existentes if linha.get("id")}
+    itens = {i.get("id"): i for i in dados.get("itens") or [] if i.get("id")}
+    historico = [h for h in dados.get("historico") or [] if isinstance(h, dict) and h.get("tipo") == "entrada"]
+    faltantes = []
+    for evento in sorted(historico, key=lambda h: str(h.get("em") or "")):
+        entrada_id = str(evento.get("id") or "")
+        if entrada_id:  # entradas novas têm ID único: a deduplicação não depende do conteúdo
+            if entrada_id in ids_existentes:
+                continue
+            ids_existentes.add(entrada_id)
+        else:  # histórico antigo, sem ID: compara a assinatura do evento
+            assinatura = _assinatura_entrada(evento)
+            if assinatura in vistos:
+                continue
+            vistos.add(assinatura)
+        faltantes.append(_registro_ledger(evento, itens.get(evento.get("item_id"))))
+    _append_ledger_travado(faltantes)
+    return len(faltantes)
+
+
+def sincronizar_ledger() -> dict:
+    """Força a criação/backfill do ledger sem alterar saldos (chamado na abertura do monitor e do relatório)."""
+    with TRAVA:
+        dados = _ler_travado()
+        linhas = _garantir_ledger_travado(dados)
+        return {"ok": True, "linhas_novas": linhas, "total": len(_ler_ledger_travado())}
+
+
 # ---------------------------- validação ----------------------------
 
 def _texto(valor, campo: str, maximo: int, obrigatorio=False) -> str:
@@ -208,6 +408,39 @@ def _inteiro(valor, campo: str, minimo=0, maximo=99999) -> int:
     if n < minimo or n > maximo:
         raise EstoqueErro(f"{campo} deve ficar entre {minimo} e {maximo}")
     return n
+
+
+def _dinheiro(valor, campo: str):
+    """Valor monetário opcional: aceita 1234.56, 1.234,56, R$ 1.234,56 ou vazio."""
+    if valor is None:
+        return None
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    texto = texto.replace("R$", "").replace("r$", "").replace(" ", "")
+    negativo = texto.startswith("-")
+    texto = texto.lstrip("+-")
+    if not texto:
+        raise EstoqueErro(f"{campo} deve ser um número")
+    if "," in texto and "." in texto:
+        if texto.rfind(",") > texto.rfind("."):  # 1.234,56
+            texto = texto.replace(".", "").replace(",", ".")
+        else:  # 1,234.56
+            texto = texto.replace(",", "")
+    elif "," in texto:  # 1234,56
+        texto = texto.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", texto):  # 1.234.567 (separador de milhar)
+        texto = texto.replace(".", "")
+    try:
+        numero = float(texto)
+    except ValueError:
+        raise EstoqueErro(f"{campo} deve ser um número") from None
+    if not math.isfinite(numero) or numero > 99_999_999:
+        raise EstoqueErro(f"{campo} está fora do limite")
+    numero = round(numero, 2)
+    if negativo or numero < 0:
+        raise EstoqueErro(f"{campo} não pode ser negativo")
+    return numero
 
 
 def _modelos(valor) -> list:
@@ -503,9 +736,12 @@ def _agrupar_itens(dados: dict) -> int:
         minimo = max(max(0, _int_seguro(i.get("minimo"))) for i in grupo)
         manual = next((str(i.get("descricao") or "").strip() for i in grupo
                        if not _descricao_eh_auto(i)), "")
+        modelo_toner = next((str(i.get("modelo_toner") or "").strip() for i in grupo
+                             if str(i.get("modelo_toner") or "").strip()), "")
         base.update(
             codigo=codigo[:MAX_CODIGO],
             descricao=(manual or _descricao_para(base.get("cor"), codigo, modelos))[:MAX_DESCRICAO],
+            modelo_toner=modelo_toner[:MAX_MODELO_TONER],
             modelos=modelos,
             quantidade=quantidade,
             minimo=minimo,
@@ -595,6 +831,167 @@ def _sugerir(evento: dict, itens: list) -> dict | None:
     return max(candidatos, key=lambda i: (pontos(i), i.get("quantidade", 0) > 0, -i.get("quantidade", 0)))
 
 
+# ---------------------------- ciclos e relatório de entradas ----------------------------
+
+def _data_iso(valor, campo: str) -> date:
+    try:
+        return datetime.strptime(str(valor), "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        raise EstoqueErro(f"{campo} deve estar no formato AAAA-MM-DD") from None
+
+
+def _periodo_ciclo(chave: str) -> tuple:
+    """Ciclo de faturamento: do dia 26 do mês anterior ao dia 25 do mês de fechamento (AAAA-MM)."""
+    achado = re.fullmatch(r"(\d{4})-(\d{2})", str(chave or "").strip())
+    if not achado:
+        raise EstoqueErro("ciclo deve estar no formato AAAA-MM")
+    ano, mes = int(achado.group(1)), int(achado.group(2))
+    if not 1 <= mes <= 12:
+        raise EstoqueErro("mês do ciclo inválido")
+    fim = date(ano, mes, 25)
+    if mes == 1:
+        inicio = date(ano - 1, 12, 26)
+    else:
+        inicio = date(ano, mes - 1, 26)
+    return inicio, fim, f"{MESES[mes - 1]}/{ano}"
+
+
+def ciclo_atual(hoje=None) -> dict:
+    """Ciclo em aberto na data de hoje, rotulado pelo mês de fechamento."""
+    hoje = hoje or date.today()
+    if hoje.day >= 26:  # a partir do dia 26 já começou o ciclo que fecha no mês seguinte
+        ano, mes = (hoje.year + 1, 1) if hoje.month == 12 else (hoje.year, hoje.month + 1)
+    else:
+        ano, mes = hoje.year, hoje.month
+    inicio, fim, rotulo = _periodo_ciclo(f"{ano:04d}-{mes:02d}")
+    return {"chave": f"{ano:04d}-{mes:02d}", "inicio": inicio.isoformat(), "fim": fim.isoformat(),
+            "rotulo": rotulo, "inicio_br": inicio.strftime("%d/%m/%Y"), "fim_br": fim.strftime("%d/%m/%Y")}
+
+
+def ciclos_recentes(quantidade=24) -> list:
+    atual = ciclo_atual()
+    ano, mes = int(atual["chave"][:4]), int(atual["chave"][5:])
+    saida = []
+    for _ in range(max(1, min(120, int(quantidade)))):
+        inicio, fim, rotulo = _periodo_ciclo(f"{ano:04d}-{mes:02d}")
+        saida.append({"chave": f"{ano:04d}-{mes:02d}", "inicio": inicio.isoformat(), "fim": fim.isoformat(),
+                      "rotulo": rotulo, "inicio_br": inicio.strftime("%d/%m/%Y"),
+                      "fim_br": fim.strftime("%d/%m/%Y")})
+        mes -= 1
+        if mes == 0:
+            mes = 12
+            ano -= 1
+    return saida
+
+
+def relatorio(inicio=None, fim=None, ciclo=None) -> dict:
+    """Relatório de entradas no período, lendo o ledger append-only.
+
+    A data considerada é ``em``: o instante em que a entrada foi registrada no painel. O período é inclusivo."""
+    if ciclo:
+        data_inicio, data_fim, rotulo = _periodo_ciclo(ciclo)
+        personalizado = False
+    elif inicio or fim:
+        if not (inicio and fim):
+            raise EstoqueErro("informe as duas datas do período ou um ciclo")
+        data_inicio, data_fim = _data_iso(inicio, "data inicial"), _data_iso(fim, "data final")
+        rotulo = "Período personalizado"
+        personalizado = True
+    else:
+        data_inicio, data_fim, rotulo = _periodo_ciclo(ciclo_atual()["chave"])
+        personalizado = False
+    if data_inicio > data_fim:
+        raise EstoqueErro("a data inicial não pode ser posterior à data final")
+    if (data_fim - data_inicio).days > 3660:
+        raise EstoqueErro("o período máximo do relatório é de 10 anos")
+
+    with TRAVA:
+        dados = _ler_travado()
+        _garantir_ledger_travado(dados)
+        linhas = _ler_ledger_travado()
+        itens = {i.get("id"): i for i in dados.get("itens") or [] if i.get("id")}
+
+    entradas = []
+    for linha in linhas:
+        em = str(linha.get("em") or "")
+        if len(em) < 10:
+            continue
+        try:
+            dia = datetime.strptime(em[:10], "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        if dia < data_inicio or dia > data_fim:
+            continue
+        item = itens.get(linha.get("item_id"))
+        modelo = str(linha.get("modelo_toner") or "").strip()
+        if linha.get("modelo_auto") and item and str(item.get("modelo_toner") or "").strip():
+            modelo = str(item["modelo_toner"]).strip()  # item antigo ganhou modelo próprio depois do backfill
+        if not modelo:
+            modelo = (str(linha.get("codigo") or "").strip()
+                      or str(linha.get("descricao") or "").strip() or "Sem modelo")
+        modelos = linha.get("modelos") or []
+        if not modelos and item:
+            modelos = item.get("modelos") or []
+        cor = str(linha.get("cor") or "").upper()[:1]
+        entradas.append({
+            "id": linha.get("id"),
+            "em": em,
+            "data": em[:10],
+            "hora": em[11:16] if len(em) >= 16 else "",
+            "modelo": modelo[:MAX_MODELO_TONER],
+            "modelo_toner": modelo[:MAX_MODELO_TONER],
+            "modelo_automatico": bool(linha.get("modelo_auto")),
+            "cor": cor,
+            "cor_nome": COR_NOME.get(cor, cor or "—"),
+            "quantidade": _int_seguro(linha.get("quantidade")),
+            "codigo": str(linha.get("codigo") or ""),
+            "descricao": str(linha.get("descricao") or ""),
+            "modelos": [str(m) for m in modelos],
+            "fornecedor": str(linha.get("fornecedor") or ""),
+            "nota": str(linha.get("nota") or ""),
+            "valor_unitario": linha.get("valor_unitario"),
+            "valor_total": linha.get("valor_total"),
+            "obs": str(linha.get("obs") or ""),
+            "item_id": str(linha.get("item_id") or ""),
+        })
+    entradas.sort(key=lambda e: (e["em"], str(e["modelo"]).casefold(), CORES.index(e["cor"]) if e["cor"] in CORES else 9))
+
+    por_cor = {cor: {"quantidade": 0, "entradas": 0} for cor in CORES}
+    valor_total = 0.0
+    fornecedores, notas = set(), set()
+    for e in entradas:
+        if e["cor"] in por_cor:
+            por_cor[e["cor"]]["quantidade"] += e["quantidade"]
+            por_cor[e["cor"]]["entradas"] += 1
+        if e["valor_total"] is not None:
+            valor_total += float(e["valor_total"])
+        if e["fornecedor"]:
+            fornecedores.add(e["fornecedor"].casefold())
+        if e["fornecedor"] or e["nota"]:
+            notas.add((e["fornecedor"].casefold(), e["nota"].casefold()))
+    return {
+        "ok": True,
+        "periodo": {
+            "inicio": data_inicio.isoformat(),
+            "fim": data_fim.isoformat(),
+            "inicio_br": data_inicio.strftime("%d/%m/%Y"),
+            "fim_br": data_fim.strftime("%d/%m/%Y"),
+            "rotulo": rotulo,
+            "personalizado": personalizado,
+        },
+        "entradas": entradas,
+        "totais": {
+            "entradas": len(entradas),
+            "quantidade": sum(e["quantidade"] for e in entradas),
+            "valor_total": round(valor_total, 2) if valor_total else None,
+            "fornecedores": len(fornecedores),
+            "notas": len(notas),
+            "por_cor": por_cor,
+        },
+        "gerado_em": _agora(),
+    }
+
+
 def ler_api() -> dict:
     with TRAVA:
         dados = _ler_travado()
@@ -625,6 +1022,8 @@ def ler_api() -> dict:
             "historico": dados["historico"][:100],
             "resumo": _resumo(dados),
             "cores": COR_NOME,
+            "ciclo_atual": ciclo_atual(),
+            "ciclos": ciclos_recentes(24),
             "atualizado_em": dados.get("atualizado_em"),
         }
 
@@ -638,6 +1037,7 @@ def _achar_item(dados: dict, item_id: str) -> dict | None:
 def salvar_item(d: dict) -> dict:
     codigo = _texto(d.get("codigo"), "código", MAX_CODIGO)
     descricao = _texto(d.get("descricao"), "descrição", MAX_DESCRICAO, obrigatorio=True)
+    modelo_toner = _texto(d.get("modelo_toner"), "modelo do toner", MAX_MODELO_TONER)
     cor = str(d.get("cor") or "").strip().upper()[:1]
     if cor not in CORES:
         raise EstoqueErro("cor deve ser K (preto), C (ciano), M (magenta) ou Y (amarelo)")
@@ -661,7 +1061,7 @@ def salvar_item(d: dict) -> dict:
         if item is None:
             item = {"id": _novo_id("it"), "criado_em": agora}
             dados["itens"].append(item)
-        item.update(codigo=codigo, descricao=descricao, cor=cor, modelos=modelos,
+        item.update(codigo=codigo, descricao=descricao, modelo_toner=modelo_toner, cor=cor, modelos=modelos,
                     quantidade=quantidade, minimo=minimo, atualizado_em=agora)
         _gravar_travado(dados)
         return {"ok": True, "item": item, "resumo": _resumo(dados)}
@@ -699,21 +1099,30 @@ def salvar_titulo_grupo(d: dict) -> dict:
 
 
 def _novo_historico(dados: dict, tipo: str, item: dict | None, quantidade: int, saldo,
-                    impressora_id=None, impressora_nome=None, obs=""):
-    dados["historico"].insert(0, {
+                    impressora_id=None, impressora_nome=None, obs="", extras: dict | None = None) -> dict:
+    modelo, explicito = _modelo_do_item(item)
+    registro = {
+        "id": _novo_id("mv"),
         "em": _agora(),
         "tipo": tipo,
         "item_id": item.get("id") if item else None,
+        "modelo_toner": modelo if item else "",
+        "modelo_auto": 0 if (item and explicito) else 1,
         "codigo": item.get("codigo") if item else "",
         "descricao": item.get("descricao") if item else "",
         "cor": item.get("cor") if item else None,
         "quantidade": quantidade,
         "saldo": saldo,
+        "modelos": list(item.get("modelos") or []) if item else [],
         "impressora_id": impressora_id,
         "impressora_nome": impressora_nome or "",
         "obs": obs[:MAX_OBS],
-    })
+    }
+    if extras:
+        registro.update(extras)
+    dados["historico"].insert(0, registro)
     del dados["historico"][MAX_HISTORICO:]
+    return registro
 
 
 def movimentar(d: dict) -> dict:
@@ -723,6 +1132,15 @@ def movimentar(d: dict) -> dict:
         raise EstoqueErro("tipo deve ser entrada, saida ou ajuste")
     quantidade = _inteiro(d.get("quantidade", 1), "quantidade", 0 if tipo == "ajuste" else 1)
     obs = _texto(d.get("obs"), "observação", MAX_OBS)
+    fornecedor = nota = ""
+    valor_unitario = valor_total = None
+    if tipo == "entrada":
+        fornecedor = _texto(d.get("fornecedor"), "fornecedor", MAX_FORNECEDOR)
+        nota = _texto(d.get("nota"), "nota fiscal", MAX_NOTA)
+        valor_unitario = _dinheiro(d.get("valor_unitario"), "valor unitário")
+        valor_total = _dinheiro(d.get("valor_total"), "valor total")
+        if valor_total is None and valor_unitario is not None:
+            valor_total = round(valor_unitario * quantidade, 2)
     with TRAVA:
         dados = _ler_travado()
         item = _achar_item(dados, item_id)
@@ -744,7 +1162,10 @@ def movimentar(d: dict) -> dict:
         item["atualizado_em"] = _agora()
         if tipo == "ajuste":
             obs = obs or f"ajuste de {anterior} para {novo}"
-        _novo_historico(dados, tipo, item, delta, novo, obs=obs)
+        extras = {"fornecedor": fornecedor, "nota": nota,
+                  "valor_unitario": valor_unitario, "valor_total": valor_total}
+        _novo_historico(dados, tipo, item, delta, novo, obs=obs, extras=extras)
+        _garantir_ledger_travado(dados)  # a entrada nova é copiada para o CSV junto com o histórico
         _gravar_travado(dados)
         return {"ok": True, "item": item, "resumo": _resumo(dados)}
 
@@ -850,6 +1271,7 @@ def _criar_itens(dados: dict, estado: dict) -> tuple:
                 "id": _novo_id("it"),
                 "codigo": codigo[:MAX_CODIGO],
                 "descricao": _descricao_para(cor, codigo, [modelo]),
+                "modelo_toner": "",
                 "cor": cor,
                 "modelos": [modelo],
                 "quantidade": 0,

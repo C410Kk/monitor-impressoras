@@ -161,6 +161,26 @@ dialog.painel::backdrop{background:rgba(0,0,0,.4)}
 .pend{background:var(--warn-bg);border:1px solid var(--warn);border-radius:10px;padding:10px 12px}
 .pend .p-tit{font-weight:700}
 .pend .barra{margin:8px 0 0}
+/* relatório de entradas de toner */
+.rel-resumo{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.rel-resumo .cont{flex:1 1 150px}
+.rel-tabela{font-size:13px}
+.rel-tabela th{white-space:nowrap;padding:7px 8px}
+.rel-tabela td{padding:7px 8px;vertical-align:top}
+.rel-tabela th.num,.rel-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rel-tabela td.nowrap{white-space:nowrap}
+.rel-tabela td.rel-modelo{white-space:nowrap;min-width:110px}
+.rel-tabela td.rel-obs{max-width:260px;color:var(--mut)}
+.rel-tabela tr.rel-grupo td{background:var(--trilho);font-weight:700;padding-top:9px;padding-bottom:9px}
+.rel-tabela tr.rel-total td{border-top:2px solid var(--bd);font-weight:700;background:var(--bg)}
+.rel-tabela .rel-itens{color:var(--mut);font-size:12px;line-height:1.45}
+.rel-nota-ciclo{font-size:12px;color:var(--mut);margin:0 0 10px}
+.rel-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.rel-vazio{padding:26px 10px;text-align:center;color:var(--mut);border:1px dashed var(--bd);border-radius:12px}
+.rel-opcoes{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.rel-opcoes label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.rel-opcoes input{width:auto;min-width:0;padding:0;accent-color:var(--pri)}
+@media(max-width:700px){.rel-tabela{font-size:12px}.rel-tabela th,.rel-tabela td{padding:6px}.rel-tabela td.rel-obs{max-width:180px}}
 html.quiosque #aba-estoque,html.quiosque #aba-impressoras{display:none!important}
 /* ---------- lista de impressoras ---------- */
 #impTabelaWrap,#impModeloTabelaWrap{overflow-x:auto}
@@ -311,27 +331,59 @@ html.quiosque .card.qc{height:100%;min-width:0;padding:10px 11px;border-radius:1
   </div>
 
   <div class="painel">
-    <div class="barra" style="margin:0 0 10px">
-      <div class="campo grow"><label class="lbl2" for="estBusca">Buscar item (código, descrição, modelo, cor ou nome do card)</label><input id="estBusca" type="search" placeholder="ex.: MONO-001, ciano, Modelo Colorido A"></div>
-      <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="estCor">Cor</label><select id="estCor"><option value="">Todas as cores</option><option value="K">Preto</option><option value="C">Ciano</option><option value="M">Magenta</option><option value="Y">Amarelo</option></select></div>
-      <div class="campo" style="flex:0 0 170px"><label class="lbl2" for="estSit">Situação</label><select id="estSit"><option value="">Toda a situação</option><option value="abaixo">Abaixo do mínimo</option><option value="com">Com saldo</option><option value="sem">Sem saldo</option></select></div>
-      <div class="campo" style="flex:0 0 auto"><span class="lbl2">Visualização</span><div class="seg" id="estVista" role="group" aria-label="Visualização do estoque"><button type="button" data-vista="cartoes" class="on">Cartões</button><button type="button" data-vista="tabela">Tabela</button></div></div>
+    <div class="barra" style="margin:0 0 10px;align-items:flex-end">
+      <div class="barra" id="estFiltrosItens" style="margin:0;flex:1;min-width:280px;align-items:flex-end">
+        <div class="campo grow"><label class="lbl2" for="estBusca">Buscar item (código, descrição, modelo, cor ou nome do card)</label><input id="estBusca" type="search" placeholder="ex.: MONO-001, ciano, Modelo Colorido A"></div>
+        <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="estCor">Cor</label><select id="estCor"><option value="">Todas as cores</option><option value="K">Preto</option><option value="C">Ciano</option><option value="M">Magenta</option><option value="Y">Amarelo</option></select></div>
+        <div class="campo" style="flex:0 0 170px"><label class="lbl2" for="estSit">Situação</label><select id="estSit"><option value="">Toda a situação</option><option value="abaixo">Abaixo do mínimo</option><option value="com">Com saldo</option><option value="sem">Sem saldo</option></select></div>
+      </div>
+      <div class="campo" style="flex:0 0 auto"><span class="lbl2">Visualização</span><div class="seg" id="estVista" role="group" aria-label="Visualização do estoque"><button type="button" data-vista="cartoes" class="on">Cartões</button><button type="button" data-vista="tabela">Tabela</button><button type="button" data-vista="entradas">Entradas</button></div></div>
     </div>
-    <div class="barra" style="margin:0 0 12px">
-      <div class="dica grow" style="margin:0">Use <b>Renomear</b> para editar o nome do card. O subtítulo mostra os modelos compatíveis; saldos e mínimos são por cor.</div>
+    <div class="barra" id="estAcoesItens" style="margin:0 0 12px">
+      <div class="dica grow" style="margin:0">Clique no <b>✎</b> para renomear o card. O subtítulo mostra os modelos compatíveis; saldos e mínimos são por cor.</div>
       <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button type="button" id="estGerar" title="Cria um item por grupo/cor das impressoras do painel; modelos que usam o mesmo toner compartilham um único saldo. Não altera saldos.">Gerar itens das impressoras</button></div>
       <div class="campo" style="flex:0 0 auto"><label class="lbl2">&nbsp;</label><button type="button" class="pri" id="estNovo">+ Novo item</button></div>
     </div>
     <div id="estCards" class="est-cards"></div>
     <div id="estTabela" class="oculto" style="overflow-x:auto"><table>
-      <thead><tr><th>Cor</th><th>Código</th><th>Descrição</th><th>Modelos compatíveis</th><th>Qtd.</th><th>Mín.</th><th style="text-align:right">Ações</th></tr></thead>
+      <thead><tr><th>Cor</th><th>Código</th><th>Modelo do toner</th><th>Descrição</th><th>Modelos compatíveis</th><th>Qtd.</th><th>Mín.</th><th style="text-align:right">Ações</th></tr></thead>
       <tbody id="estTb"></tbody>
     </table></div>
-    <div class="dica">Quantidade é o que existe hoje no TI. <b>+ Entrada</b> soma, <b>- Saída</b> subtrai e o <b>ajuste de inventário</b> define o saldo contado. Itens gerados sem código podem ser completados em <b>Editar</b>.</div>
+    <div class="dica" id="estDicaItens">Quantidade é o que existe hoje no TI. <b>＋ Entrada</b> soma, <b>− Saída</b> subtrai e o <b>ajuste de inventário</b> define o saldo contado. Itens gerados sem código podem ser completados em <b>Editar</b>.</div>
     <div id="estMsg"></div>
   </div>
 
-  <div class="painel">
+  <div class="painel oculto" id="estRelatorioPanel">
+    <div class="barra" style="margin:0 0 4px">
+      <b>Relatório de entradas de toner</b><span class="grow"></span>
+      <span class="nota" style="margin:0">A data considerada é a do registro da entrada no painel.</span>
+    </div>
+    <div class="rel-nota-ciclo">Ciclo de faturamento: do dia <b>26</b> ao dia <b>25 do mês seguinte</b>. Escolha um ciclo fechado ou informe um período personalizado.</div>
+    <div class="barra" style="margin:0 0 10px;align-items:flex-end">
+      <div class="campo" style="flex:0 1 380px;min-width:260px"><label class="lbl2" for="relCiclo">Ciclo de faturamento</label><select id="relCiclo"></select></div>
+      <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="relInicio">De</label><input id="relInicio" type="date"></div>
+      <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="relFim">Até</label><input id="relFim" type="date"></div>
+      <div class="campo" style="flex:0 0 280px"><label class="lbl2" for="relEstilo">Estilo do relatório</label><select id="relEstilo"><option value="detalhado">Detalhado (uma linha por entrada)</option><option value="modelo">Resumo por modelo</option><option value="fornecedor">Resumo por fornecedor/nota</option></select></div>
+    </div>
+    <div class="barra" style="margin:0 0 8px;align-items:flex-end">
+      <div class="campo grow"><label class="lbl2" for="relBusca">Filtrar no relatório (modelo, código, fornecedor ou nota)</label><input id="relBusca" type="search" placeholder="ex.: TN660, fornecedor, nota 1234"></div>
+      <div class="rel-opcoes" style="flex:0 0 auto;padding-bottom:7px">
+        <label><input type="checkbox" id="relFornecedor" checked> Fornecedor e nota</label>
+        <label><input type="checkbox" id="relValores" checked> Valores</label>
+      </div>
+      <div class="rel-acoes" style="flex:0 0 auto">
+        <button type="button" class="pri" id="relGerar">Gerar relatório</button>
+        <button type="button" id="relCSV" disabled>Baixar CSV</button>
+        <button type="button" id="relImprimir" disabled>Imprimir / PDF</button>
+      </div>
+    </div>
+    <div class="rel-resumo" id="relResumo"></div>
+    <div id="relMsg"></div>
+    <div id="relArea"></div>
+    <div class="dica">O relatório usa o histórico completo de entradas (arquivo CSV append-only), inclusive entradas de itens já removidos. Fornecedor, nota e valores são opcionais e só aparecem quando preenchidos ou quando você marca as opções acima.</div>
+  </div>
+
+  <div class="painel" id="estHistPanel">
     <div class="barra" style="margin:0 0 10px"><b>Histórico de movimentações</b><span class="grow"></span><button type="button" id="estAtualizar">Atualizar</button></div>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>Quando</th><th>Tipo</th><th>Impressora</th><th>Cor</th><th>Item</th><th>Qtd.</th><th>Observação</th></tr></thead>
@@ -400,11 +452,12 @@ html.quiosque .card.qc{height:100%;min-width:0;padding:10px 11px;border-radius:1
     </div>
     <div class="barra" style="margin:0;gap:10px">
       <div class="campo" style="flex:0 0 140px"><label class="lbl2" for="iCor">Cor *</label><select id="iCor"><option value="K">Preto (K)</option><option value="C">Ciano (C)</option><option value="M">Magenta (M)</option><option value="Y">Amarelo (Y)</option></select></div>
-      <div class="campo"><label class="lbl2" for="iCodigo">Código</label><input id="iCodigo" maxlength="40" placeholder="ex.: MONO-001, COLOR-001" autocomplete="off"></div>
+      <div class="campo"><label class="lbl2" for="iCodigo">Código</label><input id="iCodigo" maxlength="40" placeholder="ex.: COLOR-001, MONO-001" autocomplete="off"></div>
+      <div class="campo"><label class="lbl2" for="iModeloToner">Modelo do toner</label><input id="iModeloToner" maxlength="80" placeholder="ex.: MODELO-TONER-K, MODELO-CIANO" autocomplete="off"></div>
     </div>
     <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="iDesc">Descrição *</label><input id="iDesc" maxlength="120" placeholder="ex.: Ciano — Modelo Colorido A" autocomplete="off"></div>
     <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="iModelos">Modelos compatíveis</label><input id="iModelos" list="iModelosLista" placeholder="separe por vírgula; ex.: Modelo Colorido A, Modelo Colorido B" autocomplete="off"><datalist id="iModelosLista"></datalist></div>
-    <div class="dica">Modelos que usam o mesmo cartucho (mesmo código ou mesmo grupo configurado) compartilham um único saldo. Liste todos os modelos compatíveis.</div>
+    <div class="dica">O <b>modelo do toner</b> é o nome que aparece na primeira coluna do relatório de entradas; se ficar vazio, o relatório usa o código. Os <b>modelos compatíveis</b> são as impressoras que usam esse cartucho e podem compartilhar o mesmo saldo.</div>
     <div class="barra" style="margin:10px 0 0;gap:10px">
       <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="iQtd">Quantidade em estoque *</label><input id="iQtd" type="number" min="0" max="99999" step="1" value="0"></div>
       <div class="campo" style="flex:0 0 150px"><label class="lbl2" for="iMin">Estoque mínimo</label><input id="iMin" type="number" min="0" max="99999" step="1" value="1"></div>
@@ -424,7 +477,18 @@ html.quiosque .card.qc{height:100%;min-width:0;padding:10px 11px;border-radius:1
     <div class="nota" id="movItemTxt" style="margin:0 0 10px"></div>
     <div class="campo"><label class="lbl2" for="movTipo">Tipo</label><select id="movTipo"><option value="entrada">Entrada (chegou toner)</option><option value="saida">Saída (usei no TI)</option><option value="ajuste">Ajuste de inventário (contagem)</option></select></div>
     <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="movQtd">Quantidade *</label><input id="movQtd" type="number" min="0" max="99999" step="1" value="1"></div>
-    <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="movObs">Observação</label><input id="movObs" maxlength="160" placeholder="opcional: nota fiscal, quem retirou, contagem" autocomplete="off"></div>
+    <div id="movEntradaCampos">
+      <div class="barra" style="margin:10px 0 0;gap:10px">
+        <div class="campo"><label class="lbl2" for="movFornecedor">Fornecedor (opcional)</label><input id="movFornecedor" maxlength="80" placeholder="ex.: distribuidor" autocomplete="off"></div>
+        <div class="campo" style="flex:0 0 180px"><label class="lbl2" for="movNota">Nota fiscal (opcional)</label><input id="movNota" maxlength="60" placeholder="ex.: 12345" autocomplete="off"></div>
+      </div>
+      <div class="barra" style="margin:10px 0 0;gap:10px">
+        <div class="campo"><label class="lbl2" for="movValorUnit">Valor unitário (opcional)</label><input id="movValorUnit" inputmode="decimal" placeholder="ex.: 189,90" autocomplete="off"></div>
+        <div class="campo"><label class="lbl2" for="movValorTotal">Valor total (opcional)</label><input id="movValorTotal" inputmode="decimal" placeholder="vazio = quantidade × unitário" autocomplete="off"></div>
+      </div>
+      <div class="dica">Fornecedor, nota e valores não são obrigatórios. O total em branco é calculado automaticamente quando o valor unitário é informado.</div>
+    </div>
+    <div class="campo" style="margin:10px 0 0"><label class="lbl2" for="movObs">Observação</label><input id="movObs" maxlength="160" placeholder="opcional: quem recebeu, conferência, etc." autocomplete="off"></div>
     <div class="barra" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="movCancelar">Cancelar</button><button type="submit" class="pri" id="movSalvar">Registrar</button></div>
     <div id="movMsg"></div>
   </form>
@@ -1237,14 +1301,19 @@ $('#csv').onclick=()=>{
 };
 
 // ---------- estoque de toners ----------
-let EST=null,ITEM_EDIT=null,MOV_ITEM=null,TROCANDO=null;
-let EST_VISTA=guarda('estVista')==='tabela'?'tabela':'cartoes';
+let EST=null,ITEM_EDIT=null,MOV_ITEM=null,TROCANDO=null,REL=null,REL_CARREGANDO=false;
+const EST_VISTA_SALVA=guarda('estVista');
+let EST_VISTA=['cartoes','tabela','entradas'].includes(EST_VISTA_SALVA)?EST_VISTA_SALVA:'cartoes';
 const TROCA_ADIADA=new Set();  // eventos que o usuário deixou para depois (não reabrem sozinhos)
 const dlgItem=$('#dlgItem'),dlgMov=$('#dlgMov'),dlgTroca=$('#dlgTroca');
 const corNome=c=>(COR[c]||[String(c||'?')])[0];
 const corPonto=c=>`<span class="cor-dot" style="background:${(COR[c]||[0,'var(--mut)'])[1]}" title="${esc(corNome(c))}"></span>`;
 const rotuloItem=it=>{const cor=corNome(it.cor),d=String(it.descricao||'').trim(),p=[];if(!d.toLowerCase().startsWith(cor.toLowerCase()))p.push(cor);if(it.codigo)p.push(it.codigo);if(d)p.push(d);return p.join(' · ')+` (${it.quantidade})`};
 const dataCurta=v=>String(v||'').replace('T',' ').slice(0,16);
+const MOEDA_BR=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const moedaBR=v=>v==null||v===''?'—':MOEDA_BR.format(Number(v)||0);
+const dataBR=v=>{const s=String(v||'').slice(0,10),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}/${m[2]}/${m[1]}`:s};
+const dataHoraBR=v=>{const s=String(v||'').replace('T',' ').slice(0,16),m=s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`:dataBR(v)};
 
 // ---------- agrupamento visual: um card por conjunto de modelos ----------
 const GRUPO_CARD=it=>{
@@ -1302,7 +1371,7 @@ function itensVisiveis(){
     if(sit==='sem'&&it.quantidade>0)return false;
     if(!q)return true;
     const titulo=((EST&&EST.titulos_grupos)||{})[GRUPO_CARD(it)]||'';
-    return `${it.codigo||''} ${it.descricao||''} ${(it.modelos||[]).join(' ')} ${corNome(it.cor)} ${titulo}`.toLowerCase().includes(q);
+    return `${it.codigo||''} ${it.modelo_toner||''} ${it.descricao||''} ${(it.modelos||[]).join(' ')} ${corNome(it.cor)} ${titulo}`.toLowerCase().includes(q);
   });
 }
 function gruposDoEstoque(itens){
@@ -1365,10 +1434,18 @@ function cartaoEstoque(g){
   </article>`;
 }
 function aplicarVista(){
-  const tabela=EST_VISTA==='tabela';
-  $('#estCards').classList.toggle('oculto',tabela);
+  const v=EST_VISTA,rel=v==='entradas',tabela=v==='tabela';
+  $('#estFiltrosItens').classList.toggle('oculto',rel);
+  $('#estAcoesItens').classList.toggle('oculto',rel);
+  $('#estDicaItens').classList.toggle('oculto',rel);
+  $('#estResumo').classList.toggle('oculto',rel);
+  $('#estCards').classList.toggle('oculto',v!=='cartoes');
   $('#estTabela').classList.toggle('oculto',!tabela);
-  document.querySelectorAll('#estVista button').forEach(b=>b.classList.toggle('on',b.dataset.vista===EST_VISTA));
+  $('#estRelatorioPanel').classList.toggle('oculto',!rel);
+  $('#estHistPanel').classList.toggle('oculto',rel);
+  $('#estPendBox').classList.toggle('oculto',rel||!((EST&&EST.pendentes||[]).length));
+  document.querySelectorAll('#estVista button').forEach(b=>b.classList.toggle('on',b.dataset.vista===v));
+  if(rel&&!REL&&!REL_CARREGANDO)prepararRelatorio();
 }
 
 function desenharEstoque(){
@@ -1376,11 +1453,11 @@ function desenharEstoque(){
   const r=EST.resumo||{};
   const cards=[['itens','itens cadastrados',r.itens||0,''],['unidades','unidades em estoque',r.unidades||0,''],['abaixo','abaixo do mínimo',r.abaixo_minimo||0,r.abaixo_minimo?'c2':''],['pendentes','trocas pendentes',r.pendentes||0,r.pendentes?'c1':'']];
   $('#estResumo').innerHTML=cards.map(([,rot,n,cls])=>`<div class="cont est"><b class="${cls}">${n}</b><span>${rot}</span></div>`).join('');
-  desenharPendentes();desenharItens();desenharHistorico();
+  desenharPendentes();desenharItens();desenharHistorico();aplicarVista();
 }
 function desenharPendentes(){
   const p=EST.pendentes||[];
-  $('#estPendBox').classList.toggle('oculto',!p.length);
+  $('#estPendBox').classList.toggle('oculto',EST_VISTA==='entradas'||!p.length);
   $('#estPend').innerHTML=p.map(ev=>{
     const sug=(EST.itens||[]).find(i=>i.id===ev.sugestao);
     return `<div class="pend">
@@ -1401,13 +1478,14 @@ function desenharItens(){
     return `<tr>
       <td>${corPonto(it.cor)}${esc(corNome(it.cor))}</td>
       <td>${it.codigo?`<code>${esc(it.codigo)}</code>`:'<span class="mut">—</span>'}</td>
+      <td>${it.modelo_toner?`<b>${esc(it.modelo_toner)}</b>`:'<span class="mut">—</span>'}</td>
       <td>${esc(it.descricao)}</td>
       <td class="mut" style="font-size:12.5px">${(it.modelos||[]).map(esc).join('<br>')||'—'}</td>
       <td class="${baixa?'qtd-baixa':'qtd-ok'}"><b>${it.quantidade}</b></td>
       <td>${it.minimo}</td>
       <td class="acoes-est"><button type="button" data-est-ent="${esc(it.id)}" title="Registrar entrada">+</button><button type="button" data-est-sai="${esc(it.id)}" title="Registrar saída">-</button><button type="button" data-est-ed="${esc(it.id)}">Editar</button><button type="button" data-est-rm="${esc(it.id)}">Remover</button></td>
     </tr>`;
-  }).join(''):`<tr><td colspan="7"><div class="vazio" style="padding:24px 10px">${(EST.itens||[]).length?'Nenhum item encontrado com esses filtros.':'Nenhum item de estoque cadastrado ainda.<br>Use <b>Gerar itens das impressoras</b> para criar a lista a partir do parque e depois preencha as quantidades.'}</div></td></tr>`;
+  }).join(''):`<tr><td colspan="8"><div class="vazio" style="padding:24px 10px">${(EST.itens||[]).length?'Nenhum item encontrado com esses filtros.':'Nenhum item de estoque cadastrado ainda.<br>Use <b>Gerar itens das impressoras</b> para criar a lista a partir do parque e depois preencha as quantidades.'}</div></td></tr>`;
   aplicarVista();
 }
 function desenharHistorico(){
@@ -1511,6 +1589,7 @@ function abrirItem(it){
   $('#iTitulo').textContent=it?'Editar item de estoque':'Novo item de estoque';
   $('#iCor').value=it?it.cor:'K';
   $('#iCodigo').value=it?it.codigo||'':'';
+  $('#iModeloToner').value=it?it.modelo_toner||'':'';
   $('#iDesc').value=it?it.descricao||'':'';
   $('#iModelos').value=it?(it.modelos||[]).join(', '):'';
   $('#iQtd').value=it?it.quantidade:0;
@@ -1525,7 +1604,7 @@ $('#iFechar').onclick=fecharItem;$('#iCancelar').onclick=fecharItem;
 dlgItem.onclose=()=>{ITEM_EDIT=null};
 $('#formItem').onsubmit=async e=>{
   e.preventDefault();
-  const corpo={codigo:$('#iCodigo').value,descricao:$('#iDesc').value,cor:$('#iCor').value,modelos:$('#iModelos').value,quantidade:$('#iQtd').value,minimo:$('#iMin').value};
+  const corpo={codigo:$('#iCodigo').value,modelo_toner:$('#iModeloToner').value,descricao:$('#iDesc').value,cor:$('#iCor').value,modelos:$('#iModelos').value,quantidade:$('#iQtd').value,minimo:$('#iMin').value};
   if(ITEM_EDIT)corpo.id=ITEM_EDIT.id;
   const editado=!!ITEM_EDIT;
   $('#iSalvar').disabled=true;
@@ -1534,32 +1613,54 @@ $('#formItem').onsubmit=async e=>{
   if(r.erro)return msg($('#iMsg'),esc(r.erro),'erro');
   fecharItem();
   msg($('#estMsg'),editado?'Item atualizado.':'Item cadastrado.','ok');
+  REL=null;REL_TABELA=null;
   await carregarEstoque();
+  if(EST_VISTA==='entradas')await carregarRelatorio();
 };
 
+function atualizarCamposEntrada(){
+  const entrada=$('#movTipo').value==='entrada';
+  $('#movEntradaCampos').classList.toggle('oculto',!entrada);
+}
 function abrirMov(it,tipo){
   MOV_ITEM=it;
   $('#movItemTxt').innerHTML=`<b>${esc(rotuloItem(it))}</b>`;
   $('#movTipo').value=tipo||'entrada';
   $('#movQtd').value=1;
+  $('#movFornecedor').value='';
+  $('#movNota').value='';
+  $('#movValorUnit').value='';
+  $('#movValorTotal').value='';
   $('#movObs').value='';
+  atualizarCamposEntrada();
   msg($('#movMsg'),'');
   if(dlgMov.showModal)dlgMov.showModal();else dlgMov.setAttribute('open','');
   $('#movQtd').focus();
 }
 function fecharMov(){MOV_ITEM=null;if(dlgMov.close)dlgMov.close();else dlgMov.removeAttribute('open')}
+$('#movTipo').onchange=atualizarCamposEntrada;
 $('#movFechar').onclick=fecharMov;$('#movCancelar').onclick=fecharMov;
 dlgMov.onclose=()=>{MOV_ITEM=null};
 $('#formMov').onsubmit=async e=>{
   e.preventDefault();
   if(!MOV_ITEM)return;
+  const tipo=$('#movTipo').value;
+  const corpo={item_id:MOV_ITEM.id,tipo,quantidade:$('#movQtd').value,obs:$('#movObs').value};
+  if(tipo==='entrada'){
+    corpo.fornecedor=$('#movFornecedor').value;
+    corpo.nota=$('#movNota').value;
+    corpo.valor_unitario=$('#movValorUnit').value;
+    corpo.valor_total=$('#movValorTotal').value;
+  }
   $('#movSalvar').disabled=true;
-  const r=await api('/api/estoque/movimentar',{item_id:MOV_ITEM.id,tipo:$('#movTipo').value,quantidade:$('#movQtd').value,obs:$('#movObs').value});
+  const r=await api('/api/estoque/movimentar',corpo);
   $('#movSalvar').disabled=false;
   if(r.erro)return msg($('#movMsg'),esc(r.erro),'erro');
   fecharMov();
   msg($('#estMsg'),'Movimentação registrada.','ok');
+  REL=null;REL_TABELA=null;
   await carregarEstoque();
+  if(EST_VISTA==='entradas')await carregarRelatorio();
 };
 
 function fecharMenusEstoque(){
@@ -1616,6 +1717,7 @@ async function acaoEstoque(e){
     const r=await api('/api/estoque/remover',{id:it.id});
     if(r.erro)return msg($('#estMsg'),esc(r.erro),'erro');
     msg($('#estMsg'),'Item removido.','ok');
+    REL=null;REL_TABELA=null;
     await carregarEstoque();
   }
 }
@@ -1639,7 +1741,8 @@ function reposicionarMenusEstoque(){
 window.addEventListener('resize',reposicionarMenusEstoque);
 window.addEventListener('scroll',reposicionarMenusEstoque,true);
 document.querySelectorAll('#estVista button').forEach(b=>b.onclick=()=>{
-  EST_VISTA=b.dataset.vista==='tabela'?'tabela':'cartoes';guarda('estVista',EST_VISTA);aplicarVista();
+  EST_VISTA=['cartoes','tabela','entradas'].includes(b.dataset.vista)?b.dataset.vista:'cartoes';guarda('estVista',EST_VISTA);aplicarVista();
+  if(EST_VISTA==='entradas')prepararRelatorio();
 });
 $('#estPend').onclick=e=>{
   const b=e.target.closest('[data-ev-abrir]');
@@ -1663,6 +1766,271 @@ $('#estGerar').onclick=async()=>{
   msg($('#estMsg'),partes.length?`${partes.join('; ')}. Preencha as quantidades.`:'Nenhum item novo: todos os modelos do parque já estavam cadastrados e agrupados.','ok');
   await carregarEstoque();
 };
+
+// ---------- relatório de entradas ----------
+let REL_TABELA=null;
+const ORDEM_COR={K:0,C:1,M:2,Y:3};
+const ESTILO_REL={detalhado:'Detalhado',modelo:'Resumo por modelo',fornecedor:'Resumo por fornecedor/nota'};
+const numeroCSV=v=>v==null||v===''?'':Number(v).toFixed(2).replace('.',',');
+const compararTexto=(a,b)=>String(a||'').localeCompare(String(b||''),'pt-BR',{sensitivity:'base'});
+function colRel(titulo,valor,html,tipo){return {titulo,valor,html:html||(o=>esc(valor(o))),tipo:tipo||''};}
+
+function prepararRelatorio(){
+  if(!EST||REL_CARREGANDO)return;
+  const sel=$('#relCiclo');
+  if(!sel.dataset.pronto){
+    const ciclos=EST.ciclos||[];
+    sel.innerHTML=ciclos.map(c=>`<option value="${esc(c.chave)}">${esc(c.rotulo)} · ${esc(c.inicio_br)} a ${esc(c.fim_br)}</option>`).join('')+'<option value="personalizado">Período personalizado</option>';
+    sel.dataset.pronto='1';
+    const atual=EST.ciclo_atual||ciclos[0];
+    if(atual){sel.value=atual.chave;$('#relInicio').value=atual.inicio;$('#relFim').value=atual.fim;}
+  }
+  if(!$('#relInicio').value||!$('#relFim').value)return msg($('#relMsg'),'Escolha o período do relatório.','erro');
+  carregarRelatorio();
+}
+
+async function carregarRelatorio(){
+  if(REL_CARREGANDO)return;
+  const inicio=$('#relInicio').value,fim=$('#relFim').value;
+  if(!inicio||!fim)return msg($('#relMsg'),'Informe a data inicial e a final.','erro');
+  if(inicio>fim)return msg($('#relMsg'),'A data inicial não pode ser posterior à final.','erro');
+  REL_CARREGANDO=true;
+  $('#relGerar').disabled=true;
+  msg($('#relMsg'),'');
+  try{
+    const parametros={inicio,fim};
+    const ciclo=$('#relCiclo').value;
+    if(ciclo&&ciclo!=='personalizado')parametros.ciclo=ciclo;
+    const consulta=new URLSearchParams(parametros).toString();
+    const d=await (await fetch('/api/estoque/relatorio?'+consulta+'&_='+Date.now())).json();
+    if(d.erro){
+      REL=null;REL_TABELA=null;
+      $('#relArea').innerHTML='';$('#relResumo').innerHTML='';
+      $('#relCSV').disabled=$('#relImprimir').disabled=true;
+      return msg($('#relMsg'),esc(d.erro),'erro');
+    }
+    REL=d;
+    desenharRelatorio();
+  }catch(e){
+    msg($('#relMsg'),'Não foi possível gerar o relatório agora. Tente de novo.','erro');
+  }finally{
+    REL_CARREGANDO=false;$('#relGerar').disabled=false;
+  }
+}
+
+function filtrarEntradasRelatorio(){
+  const q=($('#relBusca').value||'').trim().toLocaleLowerCase('pt-BR');
+  const entradas=(REL&&REL.entradas)||[];
+  if(!q)return entradas.slice();
+  return entradas.filter(e=>[e.modelo,e.codigo,e.descricao,e.fornecedor,e.nota,e.obs,e.cor_nome,(e.modelos||[]).join(' ')].join(' ').toLocaleLowerCase('pt-BR').includes(q));
+}
+
+function resumoRelatorioHTML(entradas,paraImpressao){
+  const qtd=entradas.reduce((s,e)=>s+(Number(e.quantidade)||0),0);
+  const valor=entradas.reduce((s,e)=>s+(e.valor_total==null?0:Number(e.valor_total)||0),0);
+  const fornecedores=new Set(entradas.map(e=>e.fornecedor).filter(Boolean));
+  const notas=new Set(entradas.filter(e=>e.fornecedor||e.nota).map(e=>`${e.fornecedor}|${e.nota}`));
+  const cards=[
+    ['Entradas',entradas.length],
+    ['Unidades recebidas',qtd],
+    ['Fornecedores',fornecedores.size],
+    ['Notas fiscais',notas.size]
+  ];
+  if(valor>0)cards.push(['Valor informado',moedaBR(valor)]);
+  return cards.map(([rot,n])=>`<div class="${paraImpressao?'pcont':'cont est'}"><b>${n}</b><span>${esc(rot)}</span></div>`).join('');
+}
+
+function agruparRelatorioModelo(entradas){
+  const grupos=new Map();
+  entradas.forEach(e=>{
+    const chave=`${String(e.modelo||'').toLocaleLowerCase('pt-BR')}\u0000${e.cor}`;
+    if(!grupos.has(chave))grupos.set(chave,{modelo:e.modelo||'Sem modelo',cor:e.cor,cor_nome:e.cor_nome,quantidade:0,entradas:0,primeira:e.em,ultima:e.em,codigo:'',modelos:new Set(),valor_total:null});
+    const g=grupos.get(chave);
+    g.quantidade+=Number(e.quantidade)||0;
+    g.entradas++;
+    if(String(e.em)<String(g.primeira))g.primeira=e.em;
+    if(String(e.em)>String(g.ultima))g.ultima=e.em;
+    if(!g.codigo&&e.codigo)g.codigo=e.codigo;
+    (e.modelos||[]).forEach(m=>m&&g.modelos.add(m));
+    if(e.valor_total!=null)g.valor_total=(g.valor_total==null?0:g.valor_total)+(Number(e.valor_total)||0);
+  });
+  return [...grupos.values()].map(g=>({...g,modelos:[...g.modelos]})).sort((a,b)=>compararTexto(a.modelo,b.modelo)||((ORDEM_COR[a.cor]??9)-(ORDEM_COR[b.cor]??9))||compararTexto(a.codigo,b.codigo));
+}
+
+function agruparRelatorioFornecedor(entradas){
+  const grupos=new Map();
+  entradas.forEach(e=>{
+    const fornecedor=e.fornecedor||'Sem fornecedor',nota=e.nota||'Sem nota';
+    const chave=`${fornecedor.toLocaleLowerCase('pt-BR')}\u0000${nota.toLocaleLowerCase('pt-BR')}`;
+    if(!grupos.has(chave))grupos.set(chave,{fornecedor,nota,quantidade:0,entradas:0,ultima:e.em,itens:new Map(),valor_total:null});
+    const g=grupos.get(chave);
+    g.quantidade+=Number(e.quantidade)||0;
+    g.entradas++;
+    if(String(e.em)>String(g.ultima))g.ultima=e.em;
+    if(e.valor_total!=null)g.valor_total=(g.valor_total==null?0:g.valor_total)+(Number(e.valor_total)||0);
+    const ci=`${String(e.modelo||'').toLocaleLowerCase('pt-BR')}\u0000${e.cor}`;
+    if(!g.itens.has(ci))g.itens.set(ci,{modelo:e.modelo||'Sem modelo',cor:e.cor,cor_nome:e.cor_nome,quantidade:0});
+    g.itens.get(ci).quantidade+=Number(e.quantidade)||0;
+  });
+  return [...grupos.values()].map(g=>({...g,itens:[...g.itens.values()].sort((a,b)=>compararTexto(a.modelo,b.modelo)||((ORDEM_COR[a.cor]??9)-(ORDEM_COR[b.cor]??9)))})).sort((a,b)=>compararTexto(a.fornecedor,b.fornecedor)||compararTexto(a.nota,b.nota));
+}
+
+function montarTabelaRelatorio(){
+  const base=filtrarEntradasRelatorio();
+  const estilo=$('#relEstilo').value;
+  const temFornecedor=base.some(e=>e.fornecedor||e.nota);
+  const temValor=base.some(e=>e.valor_unitario!=null||e.valor_total!=null);
+  const mostrarFornecedor=temFornecedor&&$('#relFornecedor').checked;
+  const mostrarValor=temValor&&$('#relValores').checked;
+  let cols=[],linhas=[];
+  if(estilo==='detalhado'){
+    linhas=base;
+    cols=[
+      colRel('Modelo',e=>e.modelo,e=>`<b>${esc(e.modelo)}</b>`,'modelo'),
+      colRel('Cor',e=>e.cor_nome,e=>corPonto(e.cor)+esc(e.cor_nome),'nowrap'),
+      colRel('Qtd',e=>String(e.quantidade),null,'num'),
+      colRel('Data',e=>dataBR(e.data),null,'nowrap'),
+      colRel('Hora',e=>e.hora||'—',null,'nowrap'),
+      colRel('Código',e=>e.codigo||'',e=>e.codigo?`<code>${esc(e.codigo)}</code>`:'<span class="mut">—</span>','nowrap'),
+      colRel('Descrição',e=>e.descricao||''),
+      colRel('Impressoras compatíveis',e=>(e.modelos||[]).join(' | '),e=>(e.modelos||[]).length?(e.modelos||[]).map(esc).join('<br>'):'—','itens')
+    ];
+    if(mostrarFornecedor){
+      cols.push(colRel('Fornecedor',e=>e.fornecedor||'',e=>e.fornecedor?esc(e.fornecedor):'<span class="mut">—</span>'));
+      cols.push(colRel('Nota',e=>e.nota||'',e=>e.nota?esc(e.nota):'<span class="mut">—</span>','nowrap'));
+    }
+    if(mostrarValor){
+      cols.push(colRel('Valor unit.',e=>numeroCSV(e.valor_unitario),e=>moedaBR(e.valor_unitario),'num'));
+      cols.push(colRel('Total',e=>numeroCSV(e.valor_total),e=>moedaBR(e.valor_total),'num'));
+    }
+    cols.push(colRel('Obs.',e=>e.obs||'',e=>esc(e.obs||''),'obs'));
+  }else if(estilo==='modelo'){
+    linhas=agruparRelatorioModelo(base);
+    cols=[
+      colRel('Modelo',g=>g.modelo,g=>`<b>${esc(g.modelo)}</b>`,'modelo'),
+      colRel('Cor',g=>g.cor_nome,g=>corPonto(g.cor)+esc(g.cor_nome),'nowrap'),
+      colRel('Qtd',g=>String(g.quantidade),null,'num'),
+      colRel('Última data',g=>dataBR(g.ultima)),
+      colRel('Entradas',g=>String(g.entradas),null,'num'),
+      colRel('Código',g=>g.codigo||'',g=>g.codigo?`<code>${esc(g.codigo)}</code>`:'<span class="mut">—</span>','nowrap'),
+      colRel('Impressoras compatíveis',g=>(g.modelos||[]).join(' | '),g=>(g.modelos||[]).length?(g.modelos||[]).map(esc).join('<br>'):'—','itens')
+    ];
+    if(mostrarValor)cols.push(colRel('Total',g=>numeroCSV(g.valor_total),g=>moedaBR(g.valor_total),'num'));
+  }else{
+    linhas=agruparRelatorioFornecedor(base);
+    cols=[
+      colRel('Fornecedor',g=>g.fornecedor),
+      colRel('Nota',g=>g.nota,null,'nowrap'),
+      colRel('Qtd',g=>String(g.quantidade),null,'num'),
+      colRel('Última data',g=>dataBR(g.ultima),null,'nowrap'),
+      colRel('Entradas',g=>String(g.entradas),null,'num'),
+      colRel('Itens recebidos',g=>g.itens.map(i=>`${i.modelo} · ${i.cor_nome}: ${i.quantidade}`).join('; '),g=>g.itens.map(i=>`${corPonto(i.cor)}${esc(i.modelo)} · ${esc(i.cor_nome)}: <b>${i.quantidade}</b>`).join('<br>'),'itens')
+    ];
+    if(mostrarValor)cols.push(colRel('Total',g=>numeroCSV(g.valor_total),g=>moedaBR(g.valor_total),'num'));
+  }
+  return {base,estilo,cols,linhas,mostrarFornecedor,mostrarValor};
+}
+
+function tabelaRelatorioHTML(m){
+  let h='<div style="overflow-x:auto"><table class="rel-tabela"><thead><tr>';
+  h+=m.cols.map(c=>`<th${c.tipo==='num'?' class="num"':''}>${esc(c.titulo)}</th>`).join('');
+  h+='</tr></thead><tbody>';
+  if(!m.linhas.length){
+    h+=`<tr><td colspan="${m.cols.length}"><div class="rel-vazio">Nenhuma entrada encontrada para este período${$('#relBusca').value.trim()?' e filtro':''}.</div></td></tr>`;
+  }else{
+    h+=m.linhas.map(linha=>'<tr>'+m.cols.map(c=>{
+      const cls=[c.tipo==='num'?'num':'',c.tipo==='obs'?'rel-obs':'',c.tipo==='itens'?'rel-itens':'',c.tipo==='nowrap'?'nowrap':'',c.tipo==='modelo'?'rel-modelo':''].filter(Boolean).join(' ');
+      return `<td${cls?` class="${cls}"`:''}>${c.html(linha)}</td>`;
+    }).join('')+'</tr>').join('');
+  }
+  h+='</tbody></table></div>';
+  return h;
+}
+
+function desenharRelatorio(){
+  if(!REL)return;
+  const m=montarTabelaRelatorio();
+  REL_TABELA=m;
+  $('#relResumo').innerHTML=resumoRelatorioHTML(m.base,false);
+  $('#relArea').innerHTML=tabelaRelatorioHTML(m);
+  $('#relCSV').disabled=$('#relImprimir').disabled=!m.linhas.length;
+}
+
+function baixarCSVRelatorio(){
+  const m=REL_TABELA;
+  if(!m||!m.linhas.length)return;
+  const linhas=[m.cols.map(c=>c.titulo),...m.linhas.map(linha=>m.cols.map(c=>String(c.valor(linha)??'')))];
+  const csv='\ufeff'+linhas.map(linha=>linha.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.href=url;
+  a.download=`entradas_toners_${REL.periodo.inicio}_a_${REL.periodo.fim}_${m.estilo}.csv`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+function imprimirRelatorio(){
+  const m=REL_TABELA;
+  if(!m||!m.linhas.length)return;
+  const janela=window.open('','_blank');
+  if(!janela)return msg($('#relMsg'),'O navegador bloqueou a janela de impressão. Libere pop-ups para este painel e tente de novo.','erro');
+  const paisagem=m.estilo==='detalhado';
+  const filtro=$('#relBusca').value.trim();
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Entradas de toner · ${esc(REL.periodo.inicio_br)} a ${esc(REL.periodo.fim_br)}</title>
+<style>
+@page{size:A4 ${paisagem?'landscape':'portrait'};margin:9mm}
+:root{--k:#555;--c:#0891b8;--m:#c2185b;--y:#b58900;--mut:#555}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"Segoe UI",Arial,sans-serif;color:#111;margin:0;font-size:9pt}
+h1{font-size:16pt;margin:0 0 1mm}
+.cab{border-bottom:2px solid #333;padding-bottom:2mm;margin-bottom:2.5mm}
+.cab .sub{font-size:9pt;line-height:1.45;color:#333}
+.cab .sub b{color:#111}
+.rel-resumo{display:flex;gap:2.5mm;flex-wrap:wrap;margin:0 0 3mm}
+.pcont{border:1px solid #aaa;border-radius:1.5mm;padding:1.5mm 3mm;min-width:28mm}
+.pcont b{display:block;font-size:13pt;line-height:1.2}
+.pcont span{font-size:8pt;color:#555}
+.rel-tabela{width:100%;border-collapse:collapse;font-size:8.3pt}
+.rel-tabela th{background:#e9e9e9;text-align:left;font-size:7.8pt;text-transform:uppercase;letter-spacing:.02em;border-bottom:1px solid #777;padding:1.7mm 1.4mm}
+.rel-tabela td{border-bottom:1px solid #ccc;padding:1.5mm 1.4mm;vertical-align:top}
+.rel-tabela th.num,.rel-tabela td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rel-tabela td.nowrap{white-space:nowrap}
+.rel-tabela td.rel-modelo{min-width:28mm;white-space:normal}
+.rel-tabela td.rel-obs{max-width:48mm;color:#444}
+.rel-itens{font-size:7.8pt;color:#333;line-height:1.35}
+tr{page-break-inside:avoid}
+thead{display:table-header-group}
+.mut{color:#555}
+code{font-family:Consolas,monospace;font-size:8pt}
+.cor-dot{display:inline-block;width:2.2mm;height:2.2mm;border-radius:50%;border:1px solid rgba(0,0,0,.25);margin-right:1.2mm;vertical-align:middle}
+.rodape{margin-top:3mm;font-size:7.5pt;color:#666;border-top:1px solid #ccc;padding-top:1.5mm}
+</style></head><body>
+<div class="cab"><h1>Relatório de entradas de toner</h1>
+<div class="sub"><b>${esc(REL.periodo.rotulo)}</b> · ${esc(REL.periodo.inicio_br)} a ${esc(REL.periodo.fim_br)} · ${esc(ESTILO_REL[m.estilo]||m.estilo)}<br>
+Emitido em ${esc(dataHoraBR(REL.gerado_em))} · ${m.base.length} entrada(s) · ${m.base.reduce((s,e)=>s+(Number(e.quantidade)||0),0)} unidade(s)${filtro?` · Filtro: ${esc(filtro)}`:''}</div></div>
+<div class="rel-resumo">${resumoRelatorioHTML(m.base,true)}</div>
+${tabelaRelatorioHTML(m)}
+<div class="rodape">Datas baseadas no registro da entrada no painel de estoque. Fornecedor, nota e valores são opcionais.</div>
+</body></html>`;
+  janela.document.open();janela.document.write(html);janela.document.close();janela.focus();
+  setTimeout(()=>{try{janela.print()}catch(e){}},300);
+}
+
+$('#relCiclo').onchange=()=>{
+  const chave=$('#relCiclo').value;
+  if(chave==='personalizado')return;
+  const c=(EST&&EST.ciclos||[]).find(x=>x.chave===chave);
+  if(!c)return;
+  $('#relInicio').value=c.inicio;$('#relFim').value=c.fim;
+  carregarRelatorio();
+};
+$('#relInicio').onchange=$('#relFim').onchange=()=>{$('#relCiclo').value='personalizado';};
+$('#relGerar').onclick=()=>carregarRelatorio();
+$('#relEstilo').onchange=desenharRelatorio;
+$('#relBusca').oninput=desenharRelatorio;
+$('#relFornecedor').onchange=desenharRelatorio;
+$('#relValores').onchange=desenharRelatorio;
+$('#relCSV').onclick=baixarCSVRelatorio;
+$('#relImprimir').onclick=imprimirRelatorio;
 
 {const qp=new URLSearchParams(location.search);const r=parseInt(qp.get('rotacao'),10);if(r>=3)QROT=Math.min(3600,r);if(qp.get('quiosque')==='1')entrarQuiosque(false)}
 atualizar();setInterval(atualizar,15000);

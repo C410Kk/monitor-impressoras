@@ -24,6 +24,7 @@ from datetime import datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import descobrir_snmp as D
 import estoque_toners as ES
@@ -301,6 +302,18 @@ class Handler(SimpleHTTPRequestHandler):
         host = (self.headers.get("Host") or "").split(":")[0]
         if self.path.startswith("/api/varredura"):
             return self._json(200, VARREDURA) if host in ("localhost", "127.0.0.1") else self._json(403, {"erro": "requisição recusada"})
+        rota = self.path.split("?")[0]
+        if rota == "/api/estoque/relatorio":
+            if host not in ("localhost", "127.0.0.1"):
+                return self._json(403, {"erro": "requisição recusada"})
+            consulta = parse_qs(urlparse(self.path).query)
+            um = lambda nome: (consulta.get(nome) or [""])[0]
+            try:
+                return self._json(200, ES.relatorio(inicio=um("inicio"), fim=um("fim"), ciclo=um("ciclo")))
+            except ES.EstoqueErro as ex:
+                return self._json(400, {"erro": str(ex)})
+            except Exception as ex:
+                return self._json(500, {"erro": f"falha ao gerar o relatório: {ex}"})
         if self.path.startswith("/api/estoque"):
             if host not in ("localhost", "127.0.0.1"):
                 return self._json(403, {"erro": "requisição recusada"})
@@ -484,6 +497,10 @@ if __name__ == "__main__":
     ap.add_argument("--uma-vez", action="store_true")
     ap.add_argument("--abrir", action="store_true", help="abre o painel no navegador ao iniciar")
     a = ap.parse_args()
+    try:  # cria o ledger e migra as entradas já existentes sem tocar no estoque
+        ES.sincronizar_ledger()
+    except Exception as ex:
+        print("erro ao preparar o histórico de entradas:", ex)
     if a.uma_vez:
         print(json.dumps(ciclo(), ensure_ascii=False, indent=2))
         raise SystemExit(0)

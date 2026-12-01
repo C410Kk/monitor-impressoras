@@ -1,16 +1,41 @@
-Monitor de Impressoras — v1.0.0 (2026-11-27)
+Monitor de Impressoras — v1.1.0 (2026-12-01)
+Equivalente ao pacote interno v3.10.0.
 
-Primeira versão pública.
+- Nova visão "Entradas" na aba Estoque de toners: relatório de todos os toners
+  recebidos, com filtro por ciclo de faturamento (dia 26 ao dia 25 do mês
+  seguinte, rotulado pelo mês de fechamento) ou período personalizado.
+- Estilos detalhado (Modelo, Cor, Qtd, Data, Hora, Código, Descrição,
+  Impressoras compatíveis, Fornecedor, Nota, Valor unit., Total, Obs.), resumo
+  por modelo e resumo por fornecedor/nota. Fornecedor, nota e valores são
+  opcionais; as colunas só aparecem quando há dados ou quando marcadas.
+- Impressão/PDF em A4: paisagem no detalhado e retrato nos resumos, com
+  cabeçalho do período, resumo, repetição do cabeçalho da tabela e pontos de cor
+  K/C/M/Y.
+- Download CSV do relatório com o período no nome do arquivo, BOM UTF-8,
+  separador ";" e vírgula decimal para abrir no Excel pt-BR.
+- Novo campo "Modelo do toner" no cadastro do item, separado dos modelos de
+  impressora compatíveis; se ficar vazio, o relatório usa o código.
+- Entrada aceita fornecedor, nota fiscal, valor unitário e valor total; o total é
+  calculado quando só o unitário é informado. Valores negativos são recusados.
+- Histórico completo de entradas em `dados/entradas_toners.csv` (append-only). O
+  JSON do estoque continua com as últimas 500 movimentações para a tela; as
+  entradas antigas são copiadas uma única vez (backfill idempotente).
+- A data do relatório é o instante em que a entrada foi registrada no painel; o
+  relatório inclui entradas de itens já removidos. O CSV não é servido por HTTP:
+  a tela lê pela API local.
+- Sem mudança nos saldos, baseline, pendências, na detecção de troca, no
+  quiosque ou na coleta SNMP.
 
-- Coleta SNMP v2c somente leitura, com suporte à Printer-MIB e à MIB privada
-  de impressoras Brother compatíveis.
-- Painel local com cards, filtros, busca, detalhes, modo quiosque e exportação
-  CSV.
-- Aba "Impressoras" com lista somente leitura, ordenação, filtros e visão por
-  modelo.
-- Aba "Estoque de toners" com entradas, saídas, inventário, histórico e
-  detecção de troca pelo nível SNMP.
-- Grupos de toner compartilhados configuráveis em `grupos_toners.json`.
-- Previsão de vida útil do toner a partir de 10%, em páginas e dias.
-- Dados de exemplo fictícios em `exemplos/` e em `app/*.exemplo.json`.
-- Documentação de operação, instalação e segurança.
+- v1.0.0 (2026-11-27):
+  - Coleta SNMP v2c somente leitura, com suporte à Printer-MIB e à MIB privada
+    de impressoras Brother compatíveis.
+  - Painel local com cards, filtros, busca, detalhes, modo quiosque e exportação
+    CSV.
+  - Aba "Impressoras" com lista somente leitura, ordenação, filtros e visão por
+    modelo.
+  - Aba "Estoque de toners" com entradas, saídas, inventário, histórico e
+    detecção de troca pelo nível SNMP.
+  - Grupos de toner compartilhados configuráveis em `grupos_toners.json`.
+  - Previsão de vida útil do toner a partir de 10%, em páginas e dias.
+  - Dados de exemplo fictícios em `exemplos/` e em `app/*.exemplo.json`.
+  - Documentação de operação, instalação e segurança.

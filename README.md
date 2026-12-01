@@ -2,8 +2,9 @@
 
 Painel local e **somente leitura** para acompanhar impressoras por SNMP. Mostra
 níveis de toner, peças, bandejas, contadores e alertas; organiza o parque em
-cards e listas; controla o estoque de toners; e estima a vida útil restante dos
-cartuchos a partir de 10%.
+cards e listas; controla o estoque de toners; gera relatórios de entradas por
+ciclo de faturamento; e estima a vida útil restante dos cartuchos a partir de
+10%.
 
 ![Painel do Monitor de Impressoras](docs/img/painel-desktop.png)
 
@@ -15,6 +16,8 @@ cartuchos a partir de 10%.
 - Filtros por situação, tipo, faixa de IP, modelo, local e marcações.
 - Aba **Impressoras** com lista somente leitura, ordenação e visão por modelo.
 - Aba **Estoque de toners** com entradas, saídas, inventário e histórico.
+- Relatório de entradas por ciclo de faturamento (26 a 25), com resumo por
+  modelo ou fornecedor, CSV e impressão/PDF em A4.
 - Detecção de troca de toner pelo salto de nível (de <95% para 99%/100%).
 - Grupos de toner compartilhados configuráveis em `grupos_toners.json`.
 - Previsão de páginas e dias restantes para toners em 10% ou menos.
@@ -125,7 +128,8 @@ Reinicie o monitor depois de alterar.
 - O servidor escuta somente em `127.0.0.1`.
 - Apenas a página e os arquivos públicos do painel são servidos por HTTP.
 - `impressoras.json`, `grupos_toners.json` e `dados/` podem conter IPs, modelos,
-  locais e histórico. Eles são ignorados pelo Git.
+  locais, histórico e, no ledger de entradas, fornecedor/nota/valores. Eles são
+  ignorados pelo Git.
 - SNMP v2c não cifra a comunidade. Use uma rede interna e uma comunidade
   definida pela equipe de rede.
 - Não exponha o painel na internet.

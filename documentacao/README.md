@@ -7,8 +7,9 @@ relê o estado a cada 15 s.
 
 A aba **Impressoras** lista o parque cadastrado, com filtros, ordenação e visão
 por modelo. A aba **Estoque de toners** controla o material do TI e sugere baixa
-quando detecta troca pelo nível SNMP. A partir de 10%, o painel estima a vida
-útil restante de cada toner em páginas e dias.
+quando detecta troca pelo nível SNMP. A visão **Entradas** gera relatórios por
+ciclo de faturamento, com CSV e impressão/PDF. A partir de 10%, o painel estima
+a vida útil restante de cada toner em páginas e dias.
 
 ## Requisitos
 
@@ -47,14 +48,14 @@ A lista de impressoras pode ser cadastrada pelas abas da tela ou por
 | `index.html` | Tela do painel. |
 | `snmp_coletor_referencia.py` | Coleta HP LEDM e Printer-MIB. |
 | `brother_mib.py` | MIB privada da Brother, quando compatível. |
-| `estoque_toners.py` | Estoque, baseline e detecção de trocas. |
+| `estoque_toners.py` | Estoque, ledger de entradas, relatório por ciclo e detecção de trocas. |
 | `previsao_toners.py` | Ciclos e previsão de vida útil. |
 | `descobrir_snmp.py` | Varredura de faixas de IP. |
 | `mapear.py` | Cadastro de impressoras encontradas. |
 | `testar_snmp.py` | Diagnóstico de uma impressora. |
 | `iniciar.bat`, `quiosque.bat`, `parar.bat` | Operação no Windows. |
 | `instalar_tarefa.ps1` | Instalação como tarefa do Windows. |
-| `dados/` | Estado, histórico, estoque, ciclos e log de toner. |
+| `dados/` | Estado, histórico, estoque, ledger de entradas, ciclos e log de toner. |
 
 `dados/` é criada automaticamente na primeira coleta. Os arquivos gerados não
 entram no Git.
@@ -153,11 +154,32 @@ monitor continua rodando. O modo quiosque não abre o servidor para a rede.
 ## Estoque de toners
 
 A aba **Estoque de toners** guarda o que o TI tem em mãos. Cada item tem cor
-(Preto/Ciano/Magenta/Amarelo), código, descrição, modelos compatíveis,
-quantidade e estoque mínimo. A tela abre em **Cartões**, com um card por conjunto
-de modelos e uma linha por cor; **Tabela** continua disponível. **+ Entrada**,
-**- Saída** e o ajuste de inventário mantêm o saldo; as últimas 500 movimentações
-ficam no histórico da própria aba.
+(Preto/Ciano/Magenta/Amarelo), código, **modelo do toner**, descrição, modelos
+de impressora compatíveis, quantidade e estoque mínimo. O modelo do toner é o
+nome exibido no relatório; se ficar vazio, o relatório usa o código. A tela abre
+em **Cartões**, com um card por conjunto de modelos e uma linha por cor;
+**Tabela** e **Entradas** continuam disponíveis. **+ Entrada**, **- Saída** e o
+ajuste de inventário mantêm o saldo; as últimas 500 movimentações ficam no
+histórico da própria aba.
+
+### Relatório de entradas
+
+A visão **Entradas** usa o ciclo de faturamento do fornecedor: do dia **26** ao
+dia **25 do mês seguinte**, rotulado pelo mês de fechamento (26/11 a 25/12 =
+Dezembro). Também é possível informar um período personalizado.
+
+Há três estilos:
+
+- **detalhado:** uma linha por entrada, com modelo, cor, quantidade, data, hora,
+  código, descrição, impressoras compatíveis, fornecedor, nota, valores e
+  observação;
+- **resumo por modelo:** quantidade e entradas por modelo/cor;
+- **resumo por fornecedor/nota:** quantidade, entradas e itens recebidos.
+
+A busca filtra o resultado. Fornecedor, nota e valores são opcionais e as
+colunas podem ser ocultadas. **Baixar CSV** gera o arquivo com o período no
+nome, pronto para o Excel pt-BR; **Imprimir / PDF** usa A4 paisagem no detalhado
+e retrato nos resumos.
 
 ### Grupos compartilhados
 
@@ -207,8 +229,13 @@ existe ou está zerado. **Não foi trocado** encerra o evento sem baixa.
 **Depois** fecha o diálogo e mantém a pendência.
 
 O estoque fica em `dados/estoque_toners.json`, com gravação atômica e cópia
-`.bak`, e não é servido como arquivo público: a tela acessa apenas pela API
-local. A aba e o diálogo não aparecem no modo quiosque.
+`.bak`; o histórico completo de entradas fica em `dados/entradas_toners.csv`,
+em modo append-only. O JSON mantém as últimas 500 movimentações para a tela e o
+CSV guarda todas as entradas para o relatório, inclusive de itens já removidos.
+Nenhum dos dois é servido como arquivo público: a tela acessa apenas pela API
+local. Na primeira abertura da v1.1.0, as entradas antigas do histórico são
+copiadas uma única vez para o CSV, sem alterar saldos. A aba e o diálogo não
+aparecem no modo quiosque.
 
 ## Segurança e privacidade
 

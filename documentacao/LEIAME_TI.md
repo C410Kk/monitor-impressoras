@@ -6,9 +6,11 @@ Pacote local, somente leitura, para consultar impressoras por SNMP v2c e exibir
 o estado em `http://localhost:8110`. O painel não envia avisos nem altera
 impressoras. A aba **Impressoras** lista o parque cadastrado com filtros,
 ordenação e visão por modelo. A aba **Estoque de toners** complementa o painel
-com o saldo do TI e a baixa sugerida nas trocas detectadas; o controle é local e
-não conversa com fornecedor. O painel estima a vida útil restante dos toners que
-chegam a 10%, em páginas e dias. O número de série nunca é lido.
+com o saldo do TI, a baixa sugerida nas trocas detectadas e o relatório de
+entradas por ciclo de faturamento (dia 26 ao dia 25 do mês seguinte), com CSV e
+impressão/PDF; o controle é local e não conversa com fornecedor. O painel estima
+a vida útil restante dos toners que chegam a 10%, em páginas e dias. O número de
+série nunca é lido.
 
 ## Instalação e decisões do TI
 
@@ -29,7 +31,8 @@ chegam a 10%, em páginas e dias. O número de série nunca é lido.
   `impressoras.json` e `dados/`, e o acesso à rede.
 - Definir quem atualiza o estoque de toners e com que frequência. O arquivo
   `dados/estoque_toners.json` guarda saldos, referências de nível e histórico de
-  movimentações; incluir esse arquivo no backup e na ACL de `dados/`.
+  movimentações; o ledger `dados/entradas_toners.csv` guarda todas as entradas
+  para o relatório. Incluir os dois no backup e na ACL de `dados/`.
 - Incluir no backup de `dados/` os arquivos da previsão: `toner_ciclos.json`
   (ciclos e contadores diários) e `toner_historico.csv` (log de níveis, páginas,
   resumos e trocas).
@@ -57,11 +60,11 @@ Avisos de papel não são exibidos. A tela ordena crítico > atenção > sem res
 `monitor.py` coleta, grava estado de forma atômica, gira `historico.csv` acima de
 5 MB para `historico_AAAA-MM.csv` e serve apenas os arquivos públicos;
 `index.html` é a tela; `impressoras.json` é a lista; `snmp_coletor_referencia.py`
-e `brother_mib.py` são os coletores; `estoque_toners.py` controla o estoque e a
-detecção de troca; `previsao_toners.py` calcula a vida útil dos toners;
-`mapear.py`/`mapear_rede.bat` cadastram; `testar_snmp.py` diagnostica uma
-impressora; `quiosque.bat` abre a tela cheia para TV/monitor; `GUIA_OPERACAO.md`
-contém o procedimento diário.
+e `brother_mib.py` são os coletores; `estoque_toners.py` controla o estoque, o
+ledger de entradas, o relatório por ciclo e a detecção de troca;
+`previsao_toners.py` calcula a vida útil dos toners; `mapear.py`/`mapear_rede.bat`
+cadastram; `testar_snmp.py` diagnostica uma impressora; `quiosque.bat` abre a
+tela cheia para TV/monitor; `GUIA_OPERACAO.md` contém o procedimento diário.
 
 A previsão de toner fica em `dados/toner_ciclos.json` (ciclos abertos/concluídos
 e contadores diários) e `dados/toner_historico.csv` (log de eventos). O CSV é
@@ -73,9 +76,17 @@ O estoque fica em `dados/estoque_toners.json`, com gravação atômica e cópia
 `.bak`. Ele não está na lista de arquivos públicos: a tela lê e grava somente
 pela API local, que exige Host local e JSON. Itens que usam o mesmo cartucho
 compartilham um único saldo por cor; os grupos explícitos ficam em
-`grupos_toners.json`, ao lado do script, e são opcionais. Os títulos editados dos
-cards ficam em `titulos_grupos` no mesmo JSON e podem ser apagados sem afetar
-saldos, baseline ou histórico.
+`grupos_toners.json`, ao lado do script, e são opcionais. O campo **modelo do
+toner** é próprio do item e aparece no relatório; se estiver vazio, o relatório
+usa o código. Os títulos editados dos cards ficam em `titulos_grupos` no mesmo
+JSON e podem ser apagados sem afetar saldos, baseline ou histórico.
+
+O histórico completo de entradas fica em `dados/entradas_toners.csv`, em modo
+append-only, e é a base do relatório por ciclo de faturamento. Ele também não é
+público. O JSON mantém as últimas 500 movimentações para a tela; na primeira
+abertura da v1.1.0, as entradas antigas são copiadas uma única vez para o CSV,
+sem alterar saldos. Fornecedor, nota fiscal, valor unitário e total são
+opcionais; a data do relatório é o instante do registro da entrada no painel.
 
 ## Segurança residual para registrar na instalação
 
@@ -85,12 +96,15 @@ saldos, baseline ou histórico.
   NTFS para a conta do serviço e aos usuários autorizados.
 - O estoque contém saldos, referências de nível por impressora e histórico de
   quem confirmou trocas; tratar como informação interna e incluir no backup.
+- O ledger de entradas contém modelos, quantidades, datas e, se preenchidos,
+  fornecedor, nota fiscal e valores; tratar como informação interna, incluir no
+  backup e não publicar fora da empresa.
 - O log de toner contém níveis, páginas e datas de troca; tratar como informação
   interna e incluir no backup. O CSV é baixável pela própria página local, então
   a ACL da pasta `dados/` deve limitar quem acessa o computador do monitor.
 - O cadastro e os históricos são gravados em disco; prever backup controlado de
-  `impressoras.json`, `dados/estoque_toners.json`, `dados/toner_ciclos.json` e
-  retenção dos CSVs.
+  `impressoras.json`, `dados/estoque_toners.json`, `dados/entradas_toners.csv`,
+  `dados/toner_ciclos.json` e retenção dos CSVs.
 - SNMP v2c não cifra a comunidade. Preferir rede interna segmentada e comunidade
   definida pelo TI.
 
@@ -99,9 +113,12 @@ saldos, baseline ou histórico.
 - Qual máquina e qual conta devem executar a tarefa/serviço?
 - Qual inventário completo, IP fixo/reserva DHCP e local de cada impressora?
 - A comunidade SNMP será `public` ou uma variável por grupo de impressoras?
-- Qual política de ACL, backup e retenção para `dados/`?
+- Qual política de ACL, backup e retenção para `dados/` (incluindo
+  `estoque_toners.json` e `entradas_toners.csv`)?
 - Quem no TI será responsável por manter o estoque de toners e confirmar as
   trocas detectadas?
+- Quem confere o relatório de entradas e em qual dia o ciclo de faturamento é
+  fechado (o padrão é 26 a 25)?
 - O painel será apenas local ou haverá necessidade formal de acesso por outros
   computadores?
 
@@ -121,7 +138,21 @@ saldos, baseline ou histórico.
   toner em um único saldo por cor, não sobrescreve saldos e não aparece no
   quiosque.
 - A tela de estoque abre em cards, um por conjunto de modelos, com uma linha por
-  cor; a tabela continua disponível como visualização opcional.
+  cor; a tabela e a visão **Entradas** continuam disponíveis como visualização
+  opcional e a escolha fica guardada no navegador.
+- O relatório de entradas abre no ciclo de faturamento atual (26 a 25, mês de
+  fechamento), aceita ciclo anterior ou período personalizado e mostra o
+  detalhado na ordem Modelo, Cor, Qtd, Data, Hora, Código, Descrição,
+  Impressoras compatíveis, Fornecedor, Nota, Valor unit., Total, Obs.
+- Os resumos por modelo e por fornecedor/nota somam quantidades e entradas;
+  fornecedor, nota e valores são opcionais e as colunas só aparecem quando há
+  dados ou quando marcadas.
+- A impressão/PDF usa A4 paisagem no detalhado e retrato nos resumos, com pontos
+  de cor e cabeçalho repetido; o CSV baixa com o período no nome, BOM UTF-8 e
+  separador `;`.
+- O histórico completo de entradas fica em `dados/entradas_toners.csv`, é
+  append-only, não é público e inclui entradas de itens removidos; a migração das
+  entradas antigas é idempotente e não altera saldos.
 - O cabeçalho do card é editável pelo botão **Renomear**, o nome persiste em `titulos_grupos` e o
   subtítulo com os modelos continua automático; título vazio volta ao nome
   automático.

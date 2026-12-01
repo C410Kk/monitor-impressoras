@@ -6,7 +6,7 @@ contador pertence a uma empresa real.
 | Arquivo | Para que serve |
 |---|---|
 | `estado.exemplo.json` | Estado sintético de seis impressoras, usado para pré-visualizar cards, detalhes, previsão de toner e a aba **Impressoras**. |
-| `estoque.exemplo.json` | Estoque sintético com cinco itens e um histórico de entrada. |
+| `estoque.exemplo.json` | Estoque sintético com cinco itens, modelo do toner e um histórico de entradas por ciclo, com fornecedor/nota/valores opcionais. |
 
 Os modelos de impressora e os grupos de toner também têm exemplos:
 

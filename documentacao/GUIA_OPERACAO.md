@@ -18,6 +18,7 @@ nas impressoras.
 | Parar o monitor | `parar.bat` | para o que estiver na porta 8110 |
 | Baixar o estado em planilha | botão **Baixar CSV** no painel | CSV com todas as impressoras, incluindo a coluna `previsao_toners` |
 | Controlar o estoque de toners | aba **Estoque de toners** | cadastro, entradas/saídas e confirmação das trocas detectadas |
+| Gerar relatório de entradas | aba **Estoque de toners** > **Entradas** | ciclo de faturamento (26 a 25), resumos, CSV e impressão/PDF |
 | Consultar o parque e os modelos | aba **Impressoras** | lista somente leitura com filtros, ordenação e visão por modelo |
 | Ver a previsão de toner | card ou **Ver detalhes** | páginas e dias restantes a partir de 10% |
 | Testar uma impressora | `python testar_snmp.py <ip>` | mostra o que ela informa por SNMP |
@@ -139,9 +140,13 @@ do serviço.
 2. A visualização padrão é **Cartões**: um card por conjunto de modelos, com uma
    linha por cor. Clique em **Renomear** para editar o cabeçalho; o nome fica salvo em
    `titulos_grupos` e volta ao automático se ficar vazio. Use **Cor** e
-   **Situação** para filtrar e alterne **Cartões | Tabela**.
+   **Situação** para filtrar e alterne **Cartões | Tabela | Entradas**.
 3. Preencha o saldo em **Editar** ou use **+ Entrada** para cada unidade que
-   chegar. O **estoque mínimo** só serve para destacar itens em falta.
+   chegar. O **estoque mínimo** só serve para destacar itens em falta. No
+   cadastro, o **Modelo do toner** é o nome que aparece na primeira coluna do
+   relatório; os **modelos compatíveis** são as impressoras que usam aquele
+   cartucho e podem compartilhar o mesmo saldo. Se o modelo do toner ficar vazio,
+   o relatório usa o código.
 4. **- Saída** registra retirada manual; **ajuste de inventário** define o saldo
    contado. Tudo aparece no histórico da aba (últimas 500 movimentações).
 5. Quando um toner passa de **menos de 95%** para **99% ou 100%**, o painel
@@ -163,8 +168,45 @@ do serviço.
    quem decide a baixa é você. A primeira leitura de cada toner só grava a
    referência, então não espere pergunta na primeira execução.
 10. O estoque fica em `dados/estoque_toners.json`, com cópia
-    `estoque_toners.json.bak`. O arquivo não é servido pelo navegador; a tela usa
-    a API local. O modo quiosque não mostra a aba nem o diálogo de troca.
+    `estoque_toners.json.bak`; as entradas ficam em
+    `dados/entradas_toners.csv`. Os arquivos não são servidos pelo navegador; a
+    tela usa a API local. O modo quiosque não mostra a aba nem o diálogo de troca.
+
+### 3.2.1 Relatório de entradas e ciclo de faturamento
+
+1. Na aba **Estoque de toners**, escolha **Entradas** na chave
+   **Cartões | Tabela | Entradas**. A tela abre no ciclo de faturamento atual: do
+   dia **26** ao dia **25 do mês seguinte**, rotulado pelo mês de fechamento.
+   Exemplo: **26/11/2026 a 25/12/2026 = Dezembro/2026**.
+2. Escolha um ciclo na lista ou marque **Período personalizado** e informe **De**
+   e **Até**. Clique em **Gerar relatório**. O período é inclusivo e limitado a
+   10 anos.
+3. Escolha o **estilo**:
+   - **Detalhado:** uma linha por entrada, na ordem **Modelo, Cor, Qtd, Data,
+     Hora, Código, Descrição, Impressoras compatíveis, Fornecedor, Nota, Valor
+     unit., Total, Obs.**
+   - **Resumo por modelo:** soma por modelo e cor, com quantidade, última data,
+     número de entradas, código e impressoras compatíveis.
+   - **Resumo por fornecedor/nota:** agrupa por fornecedor e nota, com
+     quantidade, última data, entradas e itens recebidos.
+4. A busca filtra o relatório por modelo, código, descrição, fornecedor, nota ou
+   observação. As opções **Fornecedor e nota** e **Valores** escondem ou mostram
+   essas colunas; elas também ficam ocultas automaticamente quando o período não
+   tem esses dados.
+5. **Baixar CSV** gera um arquivo com o período e o estilo no nome, BOM UTF-8,
+   separador `;` e vírgula decimal para abrir direto no Excel em português.
+   **Imprimir / PDF** abre a impressão do navegador em A4: paisagem no detalhado
+   e retrato nos resumos; em **Destino**, escolha **Salvar como PDF**.
+6. A data considerada é o instante em que a entrada foi registrada no painel. O
+   relatório lê o histórico completo de entradas, inclusive de itens que já
+   foram removidos do estoque.
+7. **Fornecedor, nota fiscal, valor unitário e valor total são opcionais.** Se
+   informar só o valor unitário, o total é calculado pela quantidade. Valores
+   negativos são recusados.
+8. O histórico completo fica em `dados/entradas_toners.csv`, em modo append-only
+   (só acrescenta linhas). O JSON do estoque mantém as últimas 500 movimentações
+   para a tela; na primeira abertura da v1.1.0, as entradas antigas são copiadas
+   uma única vez para o CSV, sem alterar saldos.
 
 ### 3.3 Acompanhar a previsão de toner
 
@@ -232,7 +274,14 @@ do serviço.
   `LIMIAR_ANTERIOR` e `LIMIAR_NOVO` em `estoque_toners.py` e reinicie o monitor.
   Os grupos explícitos ficam em `grupos_toners.json`; ao mudar a regra de
   agrupamento, suba `GRUPOS_VERSAO` para forçar a migração novamente. O histórico
-  guarda as últimas 500 movimentações (`MAX_HISTORICO`).
+  guarda as últimas 500 movimentações (`MAX_HISTORICO`); o ledger
+  `dados/entradas_toners.csv` não tem limite e é a base do relatório. Os campos
+  têm limite de 80 caracteres para modelo/fornecedor, 60 para nota e 160 para
+  observação.
+- **Ciclo do relatório:** o intervalo é fixo do dia 26 ao dia 25 do mês seguinte;
+  o rótulo é o mês de fechamento. Para outro intervalo, use **Período
+  personalizado** na própria tela. A data considerada é a do registro da entrada
+  (`em`), não a data da nota fiscal.
 - **Previsão de toner:** começa em `LIMITE_PCT = 10` e considera troca quando o
   nível chega a `LIMIAR_TROCA = 99` ou salta 50 pontos a partir de 20%. O ritmo
   diário usa a janela de `JANELA_RITMO = 7` dias. O log gira em
@@ -255,7 +304,9 @@ trabalho**:
 3. Extraia o pacote novo **por cima** da pasta, substituindo os arquivos.
 4. Devolva os seus `impressoras.json` e `grupos_toners.json`.
 5. Rode `iniciar.bat` de novo (ou `instalar_inicio_automatico.bat` se usa o
-   início automático).
+   início automático). Na primeira abertura da v1.1.0, o monitor cria
+   `dados/entradas_toners.csv` e copia as entradas antigas do histórico uma única
+   vez; saldos, baseline e pendências não mudam.
 
 Antes de atualizar, faça uma cópia da pasta `dados/`. Ela permite voltar atrás
 se algo não sair como esperado.
@@ -278,6 +329,7 @@ se algo não sair como esperado.
 | Não apareceu a pergunta de troca | o nível não passou de <95% para ≥99% entre duas coletas; é a primeira leitura daquele toner; ou já existe pendência | veja o baseline em `dados/estoque_toners.json` |
 | Confirmei a troca mas o saldo não baixou | não havia item compatível ou o saldo era zero | o histórico mostra "sem baixa no estoque"; cadastre ou reponha o item |
 | Aba Estoque vazia | a primeira coleta ainda não rodou ou o modelo/cor não veio no estado | use **Gerar itens das impressoras**; confira `dados/estoque_toners.json` |
+| Relatório de entradas vazio | o período não tem entradas registradas ou o ledger ainda não foi criado | abra **Entradas** (o backfill roda sozinho) e confira `dados/entradas_toners.csv`; entradas antigas do histórico são migradas na primeira abertura |
 | `quiosque.bat` diz que não achou o Edge | Edge não instalado ou em caminho diferente | abra `http://localhost:8110/?quiosque=1` no navegador, use F11 e o botão **Quiosque** |
 | A TV apaga ou entra em suspensão | configuração de energia/protetor de tela do Windows | em **Configurações > Sistema > Energia**, desative suspensão e desligar a tela |
 | O kiosk abriu no monitor errado | o Edge kiosk abre na tela principal do Windows | defina a TV como tela principal antes de abrir |
@@ -292,8 +344,9 @@ Pare o monitor, copie a pasta para uma área temporária e compacte somente o
 código, os `.bat`, `.ps1`, `.md`, `VERSAO.txt`, os arquivos `*.exemplo.json` e a
 documentação. Não inclua `impressoras.json`, `grupos_toners.json`,
 `dados/estado.json`, `dados/historico.csv`, `dados/estoque_toners.json`,
-`dados/toner_ciclos.json`, `dados/toner_historico.csv`, arquivos
-`varredura_*`, `.pytest_cache` ou `__pycache__`.
+`dados/entradas_toners.csv`, `dados/toner_ciclos.json`,
+`dados/toner_historico.csv`, arquivos `varredura_*`, `.pytest_cache` ou
+`__pycache__`.
 
 Quem receber deve cadastrar a própria lista e criar uma pasta `dados` vazia (o
 monitor também cria automaticamente).
@@ -301,8 +354,9 @@ monitor também cria automaticamente).
 ## 8. O que o monitor NÃO faz
 
 Não envia e-mail nem WhatsApp, não guarda histórico em banco (CSV e o JSON do
-estoque), não controla preço/fornecedor nem faz pedido de compra. A detecção de
-troca depende do nível que a impressora publica e de alguém confirmar o diálogo;
+estoque), não faz pedido de compra nem controle fiscal: fornecedor, nota e
+valores são apenas opcionais no relatório de entradas. A detecção de troca
+depende do nível que a impressora publica e de alguém confirmar o diálogo;
 modelo que não informa toner em % não gera pergunta. A previsão de vida útil é
 uma estimativa pelo histórico de nível e de páginas, não uma leitura física do
 cartucho; ela não substitui a conferência visual nem o aviso da própria
